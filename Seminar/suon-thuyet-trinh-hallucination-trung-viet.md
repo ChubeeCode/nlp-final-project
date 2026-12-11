@@ -52,7 +52,7 @@
 
 ### Slide 05. Nhóm đề xuất gì và kiểm chứng điều gì?
 
-**Trên slide:** Hai đầu ra dự kiến gồm **tập đánh giá Trung → Việt có nhãn do LLM tạo** và **phương pháp dịch lại có đối chiếu nguồn**. Chốt câu hỏi nghiên cứu ngay trên slide: *Với cùng những câu bị gắn cờ, việc đối chiếu bản dịch cũ với câu nguồn có giảm lỗi tốt hơn dịch lại thông thường không?*
+**Trên slide:** Hai đầu ra dự kiến gồm **tập đánh giá Trung → Việt có nhãn do LLM tạo** và **phương pháp dịch lại có đối chiếu nguồn**. Chốt câu hỏi nghiên cứu ngay trên slide: *Với cùng những câu bị gắn cờ, việc đối chiếu bản dịch cũ với câu nguồn có giảm lỗi tốt hơn dịch lại thông thường và sửa trực tiếp không?*
 
 **Nói và chuyển:** “Thiết kế chính chạy bằng suy luận, phù hợp với 2× T4 và khoảng 2–3 tuần. Muốn so sánh công bằng, trước hết phải chọn cùng nguồn dữ liệu cho các cấu hình.”
 
@@ -68,7 +68,7 @@
 
 **Trên slide:** Sơ đồ **câu nguồn + một bản dịch máy → LLM giám khảo → nhãn + đoạn nghi lỗi + lý do**. Ví dụ: `hallucination` · “vì mưa lớn” · câu nguồn không nêu nguyên nhân. [1], [5]
 
-**Nói:** “Giám khảo đọc câu Trung và từng bản dịch Việt riêng lẻ. Các bản dịch được chấm bằng cùng prompt, cùng tiêu chí và ẩn tên cấu hình. Nhóm chốt prompt trên dev và ưu tiên checkpoint giám khảo khác với mô hình dịch. Kết quả là nhãn tự động theo giám khảo đã chọn.”
+**Nói:** “Giám khảo đọc câu Trung và từng bản dịch Việt riêng lẻ. Các bản dịch được chấm bằng cùng prompt, cùng tiêu chí và ẩn tên cấu hình. Nhóm chốt prompt trên dev và ưu tiên checkpoint giám khảo khác với mô hình dịch. Hai người đọc Trung–Việt chấm độc lập 30–50 bản dịch để kiểm tra nhãn của LLM.”
 
 **Chuyển:** “Đó là bước chấm để đánh giá. Trong pipeline, LaBSE đảm nhiệm một việc khác: chọn câu nào cần dịch lại.”
 
@@ -88,11 +88,11 @@
 2. Đối chiếu cho thấy nguồn chỉ nêu thời điểm hoãn.
 3. Bản dịch sửa là “Cuộc họp được hoãn đến thứ Sáu.”
 
-**Nói và chuyển:** “Prompt yêu cầu chú ý người, địa điểm, số liệu, thời gian và nguyên nhân. Đây là ví dụ minh họa cơ chế sửa. Để biết bước đối chiếu có tạo khác biệt trên dữ liệu thật, nhóm cần một cấu hình dịch lại thông thường để so sánh.” [2]
+**Nói và chuyển:** “Prompt yêu cầu chú ý người, địa điểm, số liệu, thời gian và nguyên nhân. Đây là ví dụ minh họa cơ chế sửa. Để biết bước đối chiếu có tạo khác biệt trên dữ liệu thật, nhóm so sánh với hai cách khác là dịch lại thông thường và sửa trực tiếp.” [2]
 
 ## Phần IV. Từ phương pháp đến bằng chứng
 
-### Slide 10. Ba cấu hình thực nghiệm A/B/C
+### Slide 10. Bốn cấu hình thực nghiệm A/B/C0/C
 
 **Trên slide:**
 
@@ -100,9 +100,10 @@
 | --- | --- |
 | **A. Dịch gốc** | Trả bản dịch ban đầu cho mọi câu. Đây là baseline. |
 | **B. Dịch lại thường** | Với câu bị gắn cờ, dịch lại từ câu Trung gốc. |
-| **C. Dịch lại có đối chiếu** | Với đúng các câu B đã gắn cờ, đối chiếu bản dịch cũ với câu Trung rồi viết lại. |
+| **C0. Sửa trực tiếp** | Với câu bị gắn cờ, dùng câu Trung và bản dịch cũ để viết lại ngay. |
+| **C. Dịch lại có đối chiếu** | Với cùng các câu bị gắn cờ, đối chiếu từng chi tiết của bản dịch cũ với câu Trung rồi viết lại. |
 
-**Nói:** “A, B và C dùng chung bản dịch gốc. B và C dùng cùng mô hình và một lượt sinh lại cho mỗi câu gắn cờ. C được xem thêm bản dịch cũ. So sánh C với B đo lợi ích của cả chiến lược sửa có đối chiếu. So với A để biết tác động trên đầu ra toàn hệ thống.”
+**Nói:** “Cả bốn cấu hình xuất phát từ cùng bản dịch gốc. B, C0 và C dùng cùng mô hình và một lượt sinh lại cho mỗi câu gắn cờ. So sánh C với C0 để đo đóng góp của bước đối chiếu, với B để đánh giá cả chiến lược và với A để xem tác động trên đầu ra toàn hệ thống.”
 
 **Chuyển:** “Bây giờ cần tiêu chí để biết bản dịch đã cải thiện, vì một lượt sửa cũng có thể tạo lỗi mới.”
 
@@ -113,17 +114,17 @@
 | Câu hỏi | Chỉ số |
 | --- | --- |
 | Lỗi giảm bao nhiêu? | **Hallucination Rate theo LLM-as-a-judge** = số bản dịch bị gắn nhãn lỗi / số câu có kết quả chấm hợp lệ chung. Kèm số câu **có lỗi → hết lỗi** và **không lỗi → phát sinh lỗi**. |
-| Chất lượng dịch chung thay đổi thế nào? | **chrF++** so với bản tham chiếu tiếng Việt trên toàn bộ 1.000 câu test. [7] |
+| Chất lượng dịch chung thay đổi thế nào? | **chrF++** đo độ khớp bề mặt với bản tham chiếu và **COMET** đo chất lượng ngữ nghĩa trên toàn bộ 1.000 câu test. [7], [8] |
 
-**Nói:** “Ưu tiên dùng LLM chấm cả 1.000 câu. Nếu pilot cho thấy vượt ngân sách, nhóm chốt trước một mẫu ngẫu nhiên 200–300 ID, giữ cùng mẫu cho A/B/C và báo số ca giám khảo chưa kết luận được. chrF++ vẫn chạy trên toàn bộ test. MCC chỉ dùng nếu nhóm phân tích riêng mức độ khớp giữa cờ LaBSE và nhãn giám khảo.”
+**Nói:** “Ưu tiên dùng LLM chấm cả 1.000 câu. Nếu pilot cho thấy vượt ngân sách, nhóm chốt trước một mẫu ngẫu nhiên 200–300 ID, giữ cùng mẫu cho A/B/C0/C và báo số ca giám khảo chưa kết luận được. chrF++ và COMET vẫn chạy trên toàn bộ test. MCC chỉ dùng nếu nhóm phân tích riêng mức độ khớp giữa cờ LaBSE và nhãn giám khảo.”
 
 **Chuyển:** “Điểm số cho thấy mức thay đổi. Xem từng ca cho biết phương pháp sửa được gì và gây thêm lỗi ở đâu.”
 
 ### Slide 12. Nhóm sẽ đọc các ca lỗi như thế nào?
 
-**Trên slide:** Bốn ô **C sửa được còn B chưa sửa được**, **cả hai sửa thất bại**, **LaBSE bỏ sót**, **dịch lại làm hỏng câu vốn đúng**. Chuẩn bị mẫu bảng gồm câu nguồn, A/B/C, đoạn nghi lỗi và lý do giám khảo đưa ra.
+**Trên slide:** Bốn ô **C sửa được lỗi mà B và C0 giữ lại**, **cả ba nhánh sửa đều thất bại**, **LaBSE bỏ sót**, **dịch lại làm hỏng câu vốn đúng**. Chuẩn bị mẫu bảng gồm câu nguồn, A/B/C0/C, đoạn nghi lỗi và lý do giám khảo đưa ra.
 
-**Nói:** “Nếu HR giảm mà mất thêm chi tiết nguồn hoặc chrF++ giảm, nhóm phải giải thích đánh đổi đó. Các ví dụ trên slide là minh họa cách đọc. Số liệu thực nghiệm sẽ điền sau khi chạy test.”
+**Nói:** “Nếu HR giảm mà mất thêm chi tiết nguồn hoặc chrF++ hay COMET giảm, nhóm phải giải thích đánh đổi đó. Các ví dụ trên slide là minh họa cách đọc. Số liệu thực nghiệm sẽ điền sau khi chạy test.”
 
 **Chuyển:** “Phần còn lại là chạy thử, khóa thiết lập và đủ thời gian chấm đầu ra.”
 
@@ -133,17 +134,17 @@
 
 **Trên slide:** Timeline với đầu ra của từng tuần.
 
-- **Tuần 1:** Mở dữ liệu VLSP, thử 50–100 câu dev, đo tốc độ và VRAM, thử rubric giám khảo, khóa prompt và ngưỡng.
-- **Tuần 2:** Chạy A/B/C trên test. Chấm bằng LLM, tổng hợp HR và chrF++, viết phân tích lỗi.
+- **Tuần 1:** Mở dữ liệu VLSP, thử 50–100 câu dev, đo tốc độ và VRAM, thử rubric giám khảo, khóa prompt và ngưỡng. Nếu HR trên pilot dưới 5%, bổ sung mô hình dịch hoặc tập câu dài/nhiễu trước khi khóa test.
+- **Tuần 2:** Chạy A/B/C0/C trên test. Chấm bằng LLM, kiểm tra mẫu nhãn và tổng hợp HR, chrF++ và COMET, viết phân tích lỗi.
 - **Tuần 3 nếu có:** Tăng số câu được chấm hoặc kiểm tra độ nhạy với LLM giám khảo thứ hai. LoRA-SFT/CPO là hướng mở rộng nếu đã có đủ cặp từ train và đủ thời gian chạy đối chứng. [2]
 
-**Nói và chuyển:** “Mốc hoàn thành là bảng so sánh A/B/C, tập có nhãn tự động và ví dụ cho từng kiểu lỗi. Quay lại câu họp bị hoãn để chốt điều nhóm muốn kiểm chứng.”
+**Nói và chuyển:** “Mốc hoàn thành là bảng so sánh A/B/C0/C, tập có nhãn tự động và ví dụ cho từng kiểu lỗi. Quay lại câu họp bị hoãn để chốt điều nhóm muốn kiểm chứng.”
 
 ### Slide 14. Trở lại ví dụ mở đầu
 
 **Trên slide:** Đặt **“vì mưa lớn”** trong bản dịch cũ cạnh bản dịch đã bỏ chi tiết này. Bên dưới là câu hỏi: *Trên cùng những câu bị gắn cờ, cách đối chiếu nguồn có sửa được nhiều lỗi hơn mà vẫn giữ chất lượng dịch không?*
 
-**Nói:** “Một ví dụ cho thấy lỗi và cách sửa. Đồ án sẽ kiểm tra hiệu quả của cách sửa đó trên cùng tập câu, bằng cùng một giám khảo cho cả ba cấu hình.”
+**Nói:** “Một ví dụ cho thấy lỗi và cách sửa. Đồ án sẽ kiểm tra hiệu quả của cách sửa đó trên cùng tập câu, bằng cùng một giám khảo cho cả bốn cấu hình.”
 
 ### Slide 15. Tài liệu tham khảo
 
@@ -154,6 +155,7 @@
 5. [Chatterjee và cộng sự, 2026. HAT: Hallucination Annotation for Translation.](https://aclanthology.org/2026.acl-long.721/)
 6. [Feng và cộng sự, 2022. Language-agnostic BERT Sentence Embedding.](https://aclanthology.org/2022.acl-long.62/)
 7. [Popović, 2017. chrF++: words helping character n-grams.](https://aclanthology.org/W17-4770/)
+8. [Rei và cộng sự, 2022. COMET-22.](https://aclanthology.org/2022.wmt-1.52/)
 
 Ghi nguồn trực tiếp trên slide có hình, bảng hoặc số liệu lấy từ paper. Nếu cần rút thời lượng, nói gọn phần tổng quan ở slide 04 và kế hoạch ở slide 13. Dành phần lớn thời gian cho **slide 07–12**, nơi người nghe cần phân biệt bộ gắn cờ, bước sửa và giám khảo.
 
@@ -164,3 +166,4 @@ Ghi nguồn trực tiếp trên slide có hình, bảng hoặc số liệu lấy
 [5]: https://aclanthology.org/2026.acl-long.721/
 [6]: https://aclanthology.org/2022.acl-long.62/
 [7]: https://aclanthology.org/W17-4770/
+[8]: https://aclanthology.org/2022.wmt-1.52/

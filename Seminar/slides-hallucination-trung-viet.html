@@ -489,7 +489,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="triptych data-counts">
           <div><p class="display">300,348</p><h3>Train pairs</h3><p class="caption">Optional fine-tuning</p></div>
           <div><p class="display">1,000</p><h3>Dev pairs</h3><p class="caption">Set the threshold and prompts</p></div>
-          <div class="accent"><p class="display">1,000</p><h3>Test pairs</h3><p class="caption">Compare A, B, and C</p></div>
+          <div class="accent"><p class="display">1,000</p><h3>Test pairs</h3><p class="caption">Compare A, B, C0, and C</p></div>
         </div>
       </div>
       <footer class="slide-foot"><span class="foot-sources"><a href="https://huggingface.co/datasets/VLSP2023-MT/ViBidirectionMT-Eval">ViBidirectionMT-Eval</a></span><span>06 / 18</span></footer>
@@ -528,7 +528,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <div><small>Flagged</small><strong>Revise</strong></div>
           </div>
         </div>
-        <p class="note">The LLM judge evaluates all final outputs, including drafts that were kept.</p>
+        <p class="note">For each selected test sentence, the LLM judge evaluates final outputs, including drafts that were kept.</p>
       </div>
       <footer class="slide-foot"><span class="foot-sources"><a href="https://aclanthology.org/2024.findings-emnlp.564/">Benkirane 2024</a><a href="https://aclanthology.org/2022.acl-long.62/">LaBSE</a></span><span>08 / 18</span></footer>
     </section>
@@ -562,15 +562,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <section class="slide slide--soft" id="slide-11" aria-labelledby="title-11">
       <p class="kicker">Experimental design</p>
       <div class="slide-main">
-        <h2 id="title-11">Three systems, one baseline</h2>
-        <ol class="triptych" role="list">
+        <h2 id="title-11">Four systems, one baseline</h2>
+        <ol class="cases" role="list">
           <li><h3 class="variant"><span class="letter display">A</span>Original</h3><p>Keep the first translation.</p></li>
           <li><h3 class="variant"><span class="letter display">B</span>Retranslate</h3><p>Translate the Chinese source again.</p></li>
+          <li><h3 class="variant"><span class="letter display">C0</span>Direct revision</h3><p>Rewrite the draft using the source.</p></li>
           <li class="accent"><h3 class="variant"><span class="letter display">C</span>Source-guided revision</h3><p>Check the draft against the source and rewrite.</p></li>
         </ol>
-        <p class="note">B and C use the same model, flagged sentences, and one generation per revision.</p>
+        <p class="note">Each revision uses the same model, the same flagged sentences, and one generation.</p>
       </div>
-      <footer class="slide-foot"><span>C versus B tests the full source-guided revision strategy.</span><span>11 / 18</span></footer>
+      <footer class="slide-foot"><span>C versus C0 tests the explicit source check.</span><span>11 / 18</span></footer>
     </section>
 
     <section class="slide" id="slide-12" aria-labelledby="title-12">
@@ -579,12 +580,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <h2 id="title-12">Keep the judge consistent</h2>
         <div class="triptych">
           <div><h3>Freeze the rubric</h3><p>Set the judge and prompt on dev. Prefer a different checkpoint from the translator.</p></div>
-          <div><h3>Hide system names</h3><p>Use the same source and criteria for each A/B/C output.</p></div>
+          <div><h3>Hide system names</h3><p>Use the same source and criteria for each A/B/C0/C output.</p></div>
           <div class="accent"><h3>Track uncertainty</h3><p>Report uncertain judgments and compare shared valid IDs.</p></div>
         </div>
         <p class="note">Target all 1,000 test sentences. If runtime is limited, preselect a random sample of 200–300.</p>
       </div>
-      <footer class="slide-foot"><span>LLM-as-a-judge protocol</span><span>12 / 18</span></footer>
+      <footer class="slide-foot"><span>Two readers cross-check a sample of 30–50 translations.</span><span>12 / 18</span></footer>
     </section>
 
     <section class="slide slide--soft" id="slide-13" aria-labelledby="title-13">
@@ -594,17 +595,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="layouts">
           <div class="metric">
             <h3 class="display">Hallucination rate</h3>
-            <p>Outputs flagged by the judge ÷ sentences with valid judgments in all three systems.</p>
+            <p>Outputs labeled as hallucinations ÷ sentences with valid judgments in all four systems.</p>
             <p class="caption">Also count repairs and newly introduced errors.</p>
           </div>
           <div class="metric">
-            <h3 class="display">chrF++</h3>
-            <p>Measures character and word overlap with the Vietnamese reference.</p>
+            <h3 class="display">chrF++ and COMET</h3>
+            <p>Measure text overlap and semantic translation quality.</p>
             <p class="caption">Report on all 1,000 test sentences.</p>
           </div>
         </div>
       </div>
-      <footer class="slide-foot"><span class="foot-sources"><a href="https://aclanthology.org/W17-4770/">Popović 2017</a></span><span>13 / 18</span></footer>
+      <footer class="slide-foot"><span class="foot-sources"><a href="https://aclanthology.org/W17-4770/">Popović 2017</a><a href="https://aclanthology.org/2022.wmt-1.52/">Rei 2022</a></span><span>13 / 18</span></footer>
     </section>
 
     <section class="slide" id="slide-14" aria-labelledby="title-14">
@@ -612,8 +613,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="slide-main">
         <h2 id="title-14">What would count as a win?</h2>
         <div class="layouts">
-          <div class="metric"><h3>C versus B</h3><p>A lower hallucination rate favors source-guided revision over basic retranslation.</p></div>
-          <div class="metric"><h3>C versus A</h3><p>Check whether fewer errors come with stable chrF++ and few new errors.</p></div>
+          <div class="metric"><h3>C versus B and C0</h3><p>Compare the full revision strategy with retranslation and test what the explicit source check adds to direct revision.</p></div>
+          <div class="metric"><h3>C versus A</h3><p>Check whether fewer errors come with stable chrF++ and COMET scores and few new errors.</p></div>
         </div>
         <p class="note">Report counts and denominators. A small number of errors limits what we can conclude.</p>
       </div>
@@ -625,8 +626,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="slide-main">
         <h2 id="title-15">Examine the individual cases</h2>
         <ul class="cases" role="list">
-          <li><small class="flag">Successful revision</small>C fixes an error that B leaves in.</li>
-          <li><small class="flag">Failed revision</small>The error remains in B and C.</li>
+          <li><small class="flag">Successful revision</small>C fixes an error that B and C0 leave in.</li>
+          <li><small class="flag">Failed revision</small>The error remains after every revision.</li>
           <li><small class="flag">Missed detection</small>LaBSE skips a faulty draft.</li>
           <li><small class="flag">Introduced error</small>Revision harms a faithful draft.</li>
         </ul>
@@ -639,8 +640,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="slide-main">
         <h2 id="title-16">A two-to-three-week plan</h2>
         <ol class="triptych" role="list">
-          <li><p class="sequence">Week 1</p><h3>Pilot</h3><p>Run 50–100 dev sentences. Measure runtime and freeze settings.</p></li>
-          <li class="accent"><p class="sequence">Week 2</p><h3>Run the test</h3><p>Compare A/B/C, score outputs, and inspect errors.</p></li>
+          <li><p class="sequence">Week 1</p><h3>Pilot</h3><p>Run 50–100 dev sentences. If HR is below 5%, add a model or a long/noisy sentence set.</p></li>
+          <li class="accent"><p class="sequence">Week 2</p><h3>Run the test</h3><p>Compare A/B/C0/C, score outputs, and inspect errors.</p></li>
           <li><p class="sequence">Week 3, if available</p><h3>Check robustness</h3><p>Label more outputs or try a second LLM judge.</p></li>
         </ol>
       </div>
@@ -655,7 +656,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <small>Source-guided revision</small>
           <p class="display" lang="vi">Cuộc họp được hoãn đến thứ Sáu.</p>
         </figure>
-        <p class="note">Same sources, same judge, three systems.</p>
+        <p class="note">Same sources, same judge, four systems.</p>
       </div>
       <footer class="slide-foot"><span>Illustrative example</span><span>17 / 18</span></footer>
     </section>
@@ -672,6 +673,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li><span class="ref-number">05</span><a href="https://aclanthology.org/2026.acl-long.721/">Chatterjee et al. (2026) · HAT</a></li>
           <li><span class="ref-number">06</span><a href="https://aclanthology.org/2022.acl-long.62/">Feng et al. (2022) · LaBSE</a></li>
           <li><span class="ref-number">07</span><a href="https://aclanthology.org/W17-4770/">Popović (2017) · chrF++</a></li>
+          <li><span class="ref-number">08</span><a href="https://aclanthology.org/2022.wmt-1.52/">Rei et al. (2022) · COMET-22</a></li>
         </ol>
       </div>
       <footer class="slide-foot"><span></span><span>18 / 18</span></footer>

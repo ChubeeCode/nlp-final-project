@@ -8,9 +8,25 @@
 
 Đề tài có hai đầu ra. Thứ nhất là **một tập đánh giá có nhãn do LLM-as-a-judge tạo**, được xây dựng bằng cách cho mô hình dịch các câu từ VLSP 2022 rồi đánh dấu hallucination trên bản dịch máy. Thứ hai là **một quy trình dịch lại có đối chiếu nguồn**. Quy trình dùng embedding để chọn câu nghi lỗi, sau đó yêu cầu mô hình kiểm tra căn cứ của bản dịch cũ trong câu nguồn trước khi viết lại.
 
-**Câu hỏi nghiên cứu chính:** Với cùng các câu bị gắn cờ và cùng một lượt gọi mô hình để sửa, việc đối chiếu bản dịch cũ với câu nguồn có giảm hallucination hiệu quả hơn dịch lại thông thường không? Câu hỏi phụ là chất lượng dịch chung, số lỗi mới và thời gian suy luận thay đổi bao nhiêu so với bản dịch gốc.
+**Câu hỏi nghiên cứu chính:** Với cùng các câu bị gắn cờ và cùng một lượt gọi mô hình để sửa, việc đối chiếu bản dịch cũ với câu nguồn có giảm hallucination hiệu quả hơn dịch lại thông thường và sửa trực tiếp không có bước đối chiếu không? Câu hỏi phụ là chất lượng dịch chung (cả mức khớp chuỗi lẫn ngữ nghĩa), số lỗi mới và thời gian suy luận thay đổi bao nhiêu so với bản dịch gốc.
 
 Thiết kế chính dùng mô hình có sẵn và hoàn thành được bằng suy luận. LoRA-SFT và CPO là hướng mở rộng cho tuần thứ ba, tùy vào dữ liệu đã thu được và kết quả đo trên Kaggle. Những con số về quy mô pilot, khối lượng chấm bằng LLM và tiến độ dưới đây là mục tiêu lập kế hoạch. Đồ án chưa có kết quả thực nghiệm.
+
+### 1.1. Phạm vi và đầu vào – đầu ra
+
+- **Trong phạm vi:** Dịch từng câu đơn từ **tiếng Trung hiện đại sang tiếng Việt**; phát hiện hallucination cấp câu lúc suy luận; sửa lỗi ở lượt suy luận thứ hai mà không huấn luyện lại mô hình trong nhánh chính.
+- **Ngoài phạm vi:** Dịch đoạn văn dài nhiều câu cần ngữ cảnh liên câu, dịch chiều Việt → Trung, và hiệu chỉnh văn phong văn học không liên quan đến sai lệch thông tin nguồn.
+- **Đầu vào:** Một câu tiếng Trung hiện đại `source_zh` (và bản dịch gốc `y0` do mô hình sinh ở lượt đầu khi đi vào nhánh sửa).
+- **Đầu ra:** Bản dịch tiếng Việt cuối cùng `final_vi` bám sát nội dung `source_zh`, kèm cờ nghi lỗi ở bước phát hiện và nhãn do LLM tạo trên tập kiểm thử.
+
+### 1.2. So sánh các hướng tiếp cận liên quan
+
+| Công trình / Hướng tiếp cận | Ý tưởng chính | Ưu điểm | Hạn chế & khác biệt của đồ án |
+| --- | --- | --- | --- |
+| Benkirane và cộng sự (2024) [1] | Phát hiện hallucination cấp câu bằng cosine embedding và chấm bằng LLM. | Không cần huấn luyện lại mô hình dịch, dễ áp dụng lúc suy luận. | Chỉ dừng ở phát hiện, chưa có bước sửa; đồ án dùng bước lọc này làm đầu vào cho sửa lỗi. |
+| Tang, Chatterjee và Garg (2025) [2] | Sinh bản dịch thay thế, tạo cặp ưu tiên rồi tinh chỉnh bằng CPO. | Cải thiện trực tiếp mô hình sinh, giảm hallucination bền vững. | Tốn chi phí tạo dữ liệu và huấn luyện; đồ án kiểm tra hiệu quả bước sửa trực tiếp lúc suy luận trên tài nguyên Kaggle T4. |
+| Sennrich, Vamvas và Mohammadshahi (2024) [3] | Giải mã tương phản (contrastive decoding) để phạt token lệch nguồn. | Can thiệp ngay trong quá trình giải mã, không cần gọi mô hình lần hai. | Khó áp dụng khi chỉ dùng giao diện sinh văn bản chuẩn và tốn bộ nhớ cho lượt giải mã song song. |
+| **Quy trình của đồ án** | Lọc câu nghi lỗi bằng LaBSE, sau đó đối chiếu `y0` với `source_zh` rồi dịch lại. | Chạy nhẹ trên 1–2 GPU T4, tách rõ tác động nhờ đối chứng 4 nhánh A/B/C0/C và có tập nhãn Trung–Việt. | Phụ thuộc độ phủ của bộ lọc LaBSE và khả năng bám định dạng của mô hình 3B (được kiểm soát trên dev). |
 
 ## 2. Dữ liệu và thiết kế tập đánh giá
 
@@ -22,16 +38,18 @@ Dùng phần **Trung–Việt của VLSP 2022** trong ViBidirectionMT-Eval. Bộ
 | --- | ---: | --- |
 | Train | 300.348 | Nguồn dữ liệu cho tinh chỉnh tùy chọn hoặc ví dụ few-shot nếu cần. |
 | Dev | 1.000 | Dùng khoảng 50–100 câu cho pilot ban đầu. Chốt mô hình, ngưỡng gắn cờ, prompt, định dạng và giới hạn sinh trên dev. |
-| Test | 1.000 | Chạy A/B/C trên cùng các câu và tính chrF++ trên toàn tập. Chấm hallucination bằng LLM-as-a-judge trên cùng tập ID ở cả ba cấu hình. |
+| Test | 1.000 | Chạy A/B/C0/C trên cùng các câu và tính chrF++ cùng COMET trên toàn tập. Dùng LLM chấm hallucination trên cùng tập ID ở cả bốn cấu hình. |
 
-Giữ nguyên cách chia chính thức. Tạo ID ổn định gắn với vị trí bản ghi trong từng tập, lưu phiên bản dữ liệu và giữ nguyên nguồn cùng bản dịch tham chiếu. Kiểm tra dòng rỗng, chiều dịch và ký tự lỗi. Ghi lại bất kỳ thao tác loại hoặc chuẩn hóa dữ liệu nào. Đối với few-shot hoặc tinh chỉnh, kiểm tra câu nguồn trùng giữa các tập. Bản dịch tham chiếu dùng để tính chrF++. LLM chấm hallucination đối chiếu trực tiếp với câu nguồn.
+Giữ nguyên cách chia chính thức. Tạo ID ổn định gắn với vị trí bản ghi trong từng tập, lưu phiên bản dữ liệu và giữ nguyên nguồn cùng bản dịch tham chiếu. Kiểm tra dòng rỗng, chiều dịch và ký tự lỗi. Ghi lại bất kỳ thao tác loại hoặc chuẩn hóa dữ liệu nào. Đối với few-shot hoặc tinh chỉnh, kiểm tra câu nguồn trùng giữa các tập. Bản dịch tham chiếu dùng để tính chrF++ và COMET. LLM chấm hallucination đối chiếu trực tiếp với câu nguồn.
 
 ### 2.2. Phạm vi chấm
 
-- **Tập chính.** Ưu tiên dùng LLM-as-a-judge trên toàn bộ **1.000 ID test**. Nếu pilot cho thấy vượt ngân sách suy luận, chốt trước một mẫu test ngẫu nhiên khoảng **200–300 ID** bằng seed cố định, độc lập với điểm LaBSE. Dùng cùng ID ở cả ba cấu hình. chrF++ vẫn tính trên toàn bộ test.
+- **Tập chính.** Ưu tiên dùng LLM-as-a-judge trên toàn bộ **1.000 ID test**. Nếu pilot cho thấy vượt ngân sách suy luận, chốt trước một mẫu test ngẫu nhiên khoảng **200–300 ID** bằng seed cố định, độc lập với điểm LaBSE. Dùng cùng ID ở cả bốn cấu hình. chrF++ và COMET vẫn tính trên toàn bộ test.
 - **Tập ca khó, tùy chọn.** Chọn các câu điểm LaBSE thấp hoặc có đầu ra lặp theo quy tắc đã ghi trước. Nếu chỉ chấm một mẫu test ngẫu nhiên, lấy các ca bổ sung ngoài mẫu đó. Dùng tập ca khó để mô tả khả năng sửa, với kết quả riêng vì cách tuyển mẫu làm thay đổi tỷ lệ lỗi.
 
-Tái sử dụng kết quả chấm nếu hai cấu hình có đầu ra trùng khớp trên cùng một câu nguồn. Ví dụ, nếu chạy 1.000 câu và gắn cờ 250 câu, cần chấm tối đa **1.500 bản dịch** trước khi bỏ đầu ra trùng hoặc thử lại do lỗi định dạng.
+- **Cổng kiểm tra tỷ lệ lỗi trên dev (bắt buộc ở Tuần 1).** Nếu mẫu pilot 50–100 câu dev cho tỷ lệ hallucination (HR) theo LLM dưới **5%**, nhóm lập tức kích hoạt một trong hai phương án trước khi khóa test: (1) bổ sung **một mô hình dịch thứ hai dễ sinh hallucination hơn** (ví dụ `Qwen2.5-1.5B-Instruct` hoặc `NLLB-200`) để chạy song song chế độ HR thấp và HR cao, hoặc (2) đánh giá song song trên một tập câu dài/nhiễu (tuyển theo quy tắc cố định không phụ thuộc đầu ra mô hình) bên cạnh mẫu ngẫu nhiên.
+
+Tái sử dụng kết quả chấm giữa các cấu hình có đầu ra trùng khớp trên cùng một câu nguồn. Với N câu được chọn để chấm và K câu trong số đó bị gắn cờ, cần tối đa **N + 3K bản dịch** trước khi bỏ đầu ra trùng hoặc thử lại do lỗi định dạng. Ví dụ, với 1.000 câu và 250 câu bị gắn cờ, cần chấm tối đa **1.750 bản dịch**.
 
 ### 2.3. Quy trình LLM-as-a-judge
 
@@ -66,7 +84,9 @@ Mỗi lượt chấm nhận **câu tiếng Trung và một bản dịch tiếng 
 }
 ```
 
-Trường `label` nhận `hallucination`, `no_hallucination` hoặc `uncertain`. Yêu cầu đoạn lỗi khớp nguyên văn với bản dịch nếu mô hình xác định được. Kiểm tra cấu trúc JSON, thử lại một lần khi phản hồi sai định dạng và lưu trạng thái nếu vẫn thất bại. Nếu còn `uncertain` hoặc thiếu dự đoán, báo số lượng theo từng nhánh và tính so sánh ghép cặp trên các ID có kết quả hợp lệ ở cả ba nhánh. Lưu độ bao phủ để thấy mức ảnh hưởng của các ca bị loại. Đầu ra kỹ thuật không sử dụng được vẫn tính trong chỉ số đầu ra nghiêm trọng.
+Trường `label` nhận `hallucination`, `no_hallucination` hoặc `uncertain`. Yêu cầu đoạn lỗi khớp nguyên văn với bản dịch nếu mô hình xác định được. Kiểm tra cấu trúc JSON, thử lại một lần khi phản hồi sai định dạng và lưu trạng thái nếu vẫn thất bại. Nếu còn `uncertain` hoặc thiếu dự đoán, báo số lượng theo từng nhánh và tính so sánh ghép cặp trên các ID có kết quả hợp lệ ở cả bốn nhánh. Lưu độ bao phủ để thấy mức ảnh hưởng của các ca bị loại. Đầu ra kỹ thuật không sử dụng được vẫn tính trong chỉ số đầu ra nghiêm trọng.
+
+Kiểm tra nhãn của LLM trên một mẫu gồm **30–50 bản dịch**. Hai người đọc Trung–Việt chấm độc lập theo cùng rubric, với tên hệ thống và nhãn LLM được ẩn. Báo mức đồng thuận trước khi phân xử và mức khớp giữa nhãn LLM với nhãn đã phân xử.
 
 Nhãn do LLM tạo nên tỷ lệ hallucination thu được là **ước lượng theo giám khảo đã chọn**. Nếu còn ngân sách, dùng một LLM khác chấm một mẫu nhỏ với cùng rubric để xem kết luận có nhạy với việc đổi giám khảo hay không.
 
@@ -78,36 +98,39 @@ flowchart LR
     Y --> A["A · Giữ y₀"]
     Y --> D{"Cosine LaBSE dưới ngưỡng?"}
     X --> D
-    D -->|"Không"| K["B và C cùng giữ y₀"]
+    D -->|"Không"| K["B, C0 và C cùng giữ y₀"]
     D -->|"Có"| B["B · Dịch lại từ câu nguồn"]
+    D -->|"Có"| C0["C0 · Sửa trực tiếp từ nguồn và y₀"]
     D -->|"Có"| C["C · Đối chiếu y₀ với nguồn rồi dịch lại"]
     A --> E["Chấm kết quả theo cùng ID"]
     K --> E
     B --> E
+    C0 --> E
     C --> E
 ```
 
 ### 3.1. Sinh bản dịch gốc
 
-Mô hình khởi điểm là **Qwen2.5-3B-Instruct**, có hỗ trợ tiếng Trung và tiếng Việt theo model card. Dùng cùng checkpoint cho A/B/C. Trên dev, kiểm tra độ trôi chảy, sai ngôn ngữ, đầu ra bị cắt, tốc độ và VRAM. Chỉ đổi mô hình trước khi khóa cấu hình test. [8]
+Mô hình khởi điểm là **Qwen2.5-3B-Instruct**, có hỗ trợ tiếng Trung và tiếng Việt theo model card. Dùng cùng checkpoint cho A/B/C0/C. Trên dev, kiểm tra độ trôi chảy, sai ngôn ngữ, đầu ra bị cắt, tốc độ, VRAM và tỷ lệ hallucination (áp dụng cổng kiểm tra HR < 5% ở mục 2.2). Chỉ đổi hoặc bổ sung mô hình trước khi khóa cấu hình test. [8]
 
-Prompt gốc yêu cầu dịch tiếng Trung sang tiếng Việt, giữ thực thể, số liệu, mốc thời gian và phủ định, rồi chỉ xuất bản dịch. Dùng sinh xác định cho baseline. Giữ bộ tham số giải mã của mỗi cấu hình trong tệp cấu hình và lưu một bản `y0` cho mỗi ID để cả ba nhánh dùng chung.
+Prompt gốc yêu cầu dịch tiếng Trung sang tiếng Việt, giữ thực thể, số liệu, mốc thời gian và phủ định, rồi chỉ xuất bản dịch. Dùng sinh xác định cho baseline. Giữ bộ tham số giải mã của mỗi cấu hình trong tệp cấu hình và lưu một bản `y0` cho mỗi ID để cả bốn nhánh dùng chung.
 
 ### 3.2. Gắn cờ bằng LaBSE
 
 Dùng `sentence-transformers/LaBSE` mã hóa câu Trung và bản dịch Việt thành vector. Tính cosine similarity và gắn cờ khi `cosine < τ`. Chọn `τ` trên dev dựa vào nhãn LLM-as-a-judge và ngân sách sửa. Có thể ưu tiên F1 nếu dev có đủ ca lỗi. Nếu số ca dương quá ít để ngưỡng ổn định, chốt trên dev một ngưỡng theo tỷ lệ gắn cờ nhóm có thể xử lý và mô tả đây là cách ưu tiên câu cần kiểm tra. Giữ nguyên ngưỡng khi chạy test. [1], [6]
 
-Cosine phản ánh độ gần nghĩa của cả câu. Một bản dịch bám nguồn ở phần lớn nội dung vẫn có thể tự thêm một thực thể hoặc nguyên nhân nhỏ và đạt điểm cao. Do đó, báo cả các ca **bị bỏ sót** ở bước gắn cờ. Toàn bộ tập câu gắn cờ được dùng chung cho B và C để phép so sánh không lẫn tác động của bộ phát hiện.
+Cosine phản ánh độ gần nghĩa của cả câu. Một bản dịch bám nguồn ở phần lớn nội dung vẫn có thể tự thêm một thực thể hoặc nguyên nhân nhỏ và đạt điểm cao. Do đó, báo cả các ca **bị bỏ sót** ở bước gắn cờ. Toàn bộ tập câu gắn cờ được dùng chung cho B, C0 và C để phép so sánh không lẫn tác động của bộ phát hiện.
 
 ### 3.3. Quy tắc dịch lại và chọn đầu ra
 
 | Cấu hình | Đầu vào ở lượt sửa | Yêu cầu |
 | --- | --- | --- |
-| A. Dịch gốc | Không có lượt sửa | Trả `y0` cho mọi ID. |
-| B. Dịch lại thường | Câu Trung gốc | Sinh một bản dịch mới. |
-| C. Dịch lại có đối chiếu nguồn | Câu Trung gốc và `y0` | Đối chiếu bản cũ với nguồn, bỏ nội dung thiếu căn cứ và sinh một bản dịch mới. |
+| A. Dịch gốc | Không có lượt sửa | Trả `y0` cho mọi ID (giải mã xác định). |
+| B. Dịch lại thường | Câu Trung gốc | Sinh một bản dịch mới bằng lấy mẫu có seed cố định. |
+| C0. Sửa trực tiếp (ablation) | Câu Trung gốc và `y0` | Viết lại bản dịch bám nguồn trực tiếp, **không** có bước liệt kê chi tiết thiếu căn cứ. |
+| C. Dịch lại có đối chiếu nguồn | Câu Trung gốc và `y0` | Đối chiếu bản cũ với nguồn, chỉ ra chi tiết thiếu căn cứ rồi viết lại bản dịch mới. |
 
-B và C mỗi nhánh gọi mô hình **một lần** cho mỗi câu bị gắn cờ, dùng cùng checkpoint và cùng thiết lập lấy mẫu. Thử trên dev một cấu hình lấy mẫu có seed và độ đa dạng vừa đủ cho lượt sửa. Nếu B chạy lại đúng prompt và cách giải mã xác định của lượt dịch gốc, đầu ra có thể lặp nguyên văn và phép so sánh mất ý nghĩa. Dùng cùng giới hạn phần bản dịch cho B và C. Nếu C xuất thông tin kiểm tra, giới hạn phần đó ở một dòng và ghi riêng số token sinh.
+B, C0 và C mỗi nhánh gọi mô hình **một lần** cho mỗi câu bị gắn cờ trên cùng checkpoint. Riêng B dùng cấu hình lấy mẫu (sampling) có seed cố định đã chọn trên dev để tránh lặp nguyên văn `y0` do dùng lại prompt của A. Với C0 và C, vì prompt đã khác A nên ưu tiên thử **giải mã xác định** trên dev trước để phép so sánh C0 vs. C không bị nhiễu bởi ngẫu nhiên của sampling (nếu dev cho thấy cần sampling, dùng chung một cấu hình sampling cho cả B, C0 và C và báo rõ). Dùng cùng giới hạn phần bản dịch cho B, C0 và C; phần nhận xét của C giới hạn trong một dòng và ghi riêng số token sinh.
 
 **Prompt B đề xuất**
 
@@ -116,6 +139,17 @@ Dịch câu nguồn tiếng Trung sau sang tiếng Việt. Giữ đúng thực t
 số liệu, thời gian và phủ định. Chỉ trả bản dịch tiếng Việt.
 
 Câu nguồn: {source_zh}
+```
+
+**Prompt C0 đề xuất (đối chứng không đối chiếu)**
+
+```text
+Viết lại bản dịch tiếng Việt dưới đây sao cho bám sát câu nguồn
+tiếng Trung, bỏ mọi chi tiết không có trong nguồn. Chỉ trả bản
+dịch tiếng Việt.
+
+Câu nguồn: {source_zh}
+Bản dịch hiện tại: {baseline_vi}
 ```
 
 **Prompt C đề xuất**
@@ -135,36 +169,38 @@ Bản dịch: <bản dịch tiếng Việt>
 
 Ở C, chỉ phần sau nhãn `Bản dịch:` được đưa vào đánh giá. Trường hợp đầu ra rỗng, lỗi suy luận hoặc không trích được bản dịch, hệ thống trả `y0` và ghi lý do. Giữ chính sách fallback như nhau ở mức đầu ra sử dụng được. Tính mọi ID theo hệ thống đã được chỉ định, kể cả khi giữ lại `y0`. Phần “chi tiết thiếu căn cứ” là dự đoán của mô hình và có thể phân tích khi xem lỗi. Kết quả thực nghiệm sử dụng nhãn từ lượt chấm độc lập theo quy trình ở mục 2.3.
 
-**Cách diễn giải phép so sánh.** B và C có cùng ngân sách số lượt sinh nhưng C được xem bản dịch cũ và có bước đối chiếu. Vì vậy B–C đo hiệu quả của **toàn bộ chiến lược sửa có đối chiếu**, bao gồm cả việc cung cấp bản dịch cũ. Nếu còn thời gian, thêm một đối chứng nhận `source_zh` và `y0` rồi yêu cầu sửa trực tiếp, để kiểm tra đóng góp riêng của chỉ dẫn đối chiếu từng chi tiết. Tang và cộng sự dùng sinh và chọn bản dịch thay thế để tạo dữ liệu ưu tiên. Thiết kế ở đây áp dụng trực tiếp bước sửa lúc suy luận với một lượt sinh cho mỗi phương án. [2]
+**Cách diễn giải phép so sánh.** Ba nhánh sửa tạo thành chuỗi bóc tách rõ ràng: **A → B** đo tác động của dịch lại không biết bản cũ; **B → C0** đo tác động của việc cung cấp `y0` để sửa trực tiếp; **C0 → C** đo đóng góp riêng của bước đối chiếu từng chi tiết với nguồn trước khi viết lại. Tang và cộng sự dùng sinh và chọn bản dịch thay thế để tạo dữ liệu ưu tiên. Thiết kế ở đây áp dụng trực tiếp bước sửa lúc suy luận với một lượt sinh cho mỗi phương án. [2]
 
 ## 4. Độ đo và cách đọc kết quả
 
 | Độ đo | Mẫu số và cách báo cáo |
 | --- | --- |
-| **Hallucination Rate (HR)** | Số đầu ra được LLM gắn nhãn hallucination chia cho số ID có kết quả chấm hợp lệ ở cả ba cấu hình trên tập chính. Ghi `n/N`, phần trăm và chênh lệch theo điểm phần trăm giữa A/B/C. |
-| **Sửa thành công** | Số câu từ có hallucination ở A sang hết hallucination và vẫn là bản dịch sử dụng được ở B hoặc C, chia cho số câu có hallucination ở A. Mẫu số gồm cả câu lỗi bị bộ phát hiện bỏ sót. |
-| **Lỗi mới** | Số câu từ không hallucination ở A sang có hallucination ở B hoặc C, chia cho số câu không hallucination ở A. Ghi thêm số bản sửa bị rỗng, sai ngôn ngữ hoặc bị cắt. |
+| **Hallucination Rate (HR)** | Số đầu ra được LLM gắn nhãn hallucination chia cho số ID có kết quả chấm hợp lệ ở cả bốn cấu hình trên tập chính. Ghi `n/N`, phần trăm và chênh lệch theo điểm phần trăm giữa A/B/C0/C. |
+| **Sửa thành công** | Số câu từ có hallucination ở A sang hết hallucination và vẫn là bản dịch sử dụng được ở B, C0 hoặc C, chia cho số câu có hallucination ở A. Mẫu số gồm cả câu lỗi bị bộ phát hiện bỏ sót. |
+| **Lỗi mới** | Số câu từ không hallucination ở A sang có hallucination ở B, C0 hoặc C, chia cho số câu không hallucination ở A. Ghi thêm số bản sửa bị rỗng, sai ngôn ngữ hoặc bị cắt. |
 | **Đầu ra nghiêm trọng** | Báo tỷ lệ câu có hallucination **hoặc** có đầu ra rỗng, sai ngôn ngữ hay bị cắt đến mức không sử dụng được. Một câu chỉ được đếm một lần. Độ đo này giúp nhận ra trường hợp HR giảm vì bản dịch bị thay bằng đầu ra không dùng được. |
-| **chrF++** | Tính trên toàn bộ 1.000 câu test với cùng bản tham chiếu và cấu hình, chẳng hạn SacreBLEU `--chrf-word-order 2`. Lưu chữ ký độ đo. chrF++ phản ánh độ khớp n-gram với bản tham chiếu. [7] |
+| **chrF++** | Tính trên toàn bộ 1.000 câu test với cùng bản tham chiếu và cấu hình, chẳng hạn SacreBLEU `--chrf-word-order 2`. Lưu chữ ký độ đo. chrF++ phản ánh độ khớp n-gram bề mặt với bản tham chiếu. [7] |
+| **COMET (hoặc BERTScore)** | Tính trên toàn bộ 1.000 câu test bằng `Unbabel/wmt22-comet-da` (hoặc `BERTScore` đa ngôn ngữ nếu cần nhẹ VRAM hơn). Độ đo ngữ nghĩa này bổ sung cho `chrF++` để không phạt nhầm các cách diễn đạt tiếng Việt tương đương về nghĩa. [11] |
 | **Chi phí** | Báo số và tỷ lệ câu gắn cờ, số lượt sinh lại thành công, số token sinh và thời gian chạy cho mỗi giai đoạn. So thời gian trên cùng cấu hình phần cứng, batch và cách chia shard. |
 
 Nếu phân tích riêng bộ phát hiện, tính **MCC, precision và recall** của cờ gắn trên `y0` so với nhãn LLM-as-a-judge và báo rõ đây là độ khớp với giám khảo. Nếu tập chính có rất ít ca dương, luôn báo số đếm và khoảng bất định. Có thể dùng bootstrap theo ID ghép cặp để ước lượng khoảng tin cậy cho chênh lệch HR. Với tập ca khó, nêu rõ cách tuyển mẫu và tránh gộp vào ước lượng HR chính. [1], [2]
 
 **Bảng kết quả cần điền sau khi chạy**
 
-| Hệ thống | HR theo LLM-as-a-judge | Số ca sửa thành công | Số ca phát sinh hallucination | chrF++ trên 1.000 câu | Thời gian chạy |
-| --- | --- | --- | --- | --- | --- |
-| A. Dịch gốc | Chờ thực nghiệm | Không áp dụng | Không áp dụng | Chờ thực nghiệm | Chờ thực nghiệm |
-| B. Dịch lại thường | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm |
-| C. Dịch lại có đối chiếu | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm |
+| Hệ thống | HR theo LLM-as-a-judge | Số ca sửa thành công | Số ca phát sinh hallucination | chrF++ (1.000 câu) | COMET (1.000 câu) | Thời gian chạy |
+| --- | --- | --- | --- | --- | --- | --- |
+| A. Dịch gốc | Chờ thực nghiệm | Không áp dụng | Không áp dụng | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm |
+| B. Dịch lại thường | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm |
+| C0. Sửa trực tiếp (ablation) | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm |
+| C. Dịch lại có đối chiếu | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm | Chờ thực nghiệm |
 
-**Phân tích định tính.** Chọn ví dụ đại diện cho bốn tình huống: C sửa được lỗi mà B giữ lại, cả hai không sửa được ca đã gắn cờ, bộ phát hiện bỏ sót, và bước sửa làm hỏng câu vốn đúng. Với mỗi ví dụ ghi câu nguồn, ba đầu ra, đoạn lỗi, lý do do giám khảo trả về và ảnh hưởng của quyết định gắn cờ. Nếu C giảm HR nhưng làm tăng bỏ sót hoặc hạ chrF++, báo rõ loại nội dung bị mất. Kết luận dựa vào cả mức giảm lỗi và chất lượng bản dịch cuối.
+**Phân tích định tính.** Chọn ví dụ đại diện cho bốn tình huống: C sửa được lỗi mà B và C0 giữ lại, các nhánh sửa không sửa được ca đã gắn cờ, bộ phát hiện bỏ sót, và bước sửa làm hỏng câu vốn đúng. Với mỗi ví dụ ghi câu nguồn, bốn đầu ra (A/B/C0/C), đoạn lỗi, lý do giám khảo ghi nhận và ảnh hưởng của quyết định gắn cờ. Nếu C giảm HR nhưng làm tăng bỏ sót hoặc hạ chrF++/COMET, báo rõ loại nội dung bị mất. Kết luận dựa vào cả mức giảm lỗi và chất lượng bản dịch cuối.
 
 ## 5. Chạy trên Kaggle 2× T4
 
 Mỗi T4 có **16 GB VRAM**. Bắt đầu với FP16 và thử batch nhỏ trên một card. Nếu một checkpoint chạy vừa cùng batch và độ dài câu đã chọn, nạp một bản sao trên mỗi GPU rồi chia danh sách ID thành hai phần. Đây là cách chạy suy luận song song theo dữ liệu. Mỗi GPU ghi kết quả vào tệp riêng, sau đó ghép theo ID và kiểm tra thiếu hoặc trùng. Nếu một card đã đủ đáp ứng tiến độ, giữ cấu hình một card để giảm công điều phối. [9], [10]
 
-- **Đo thời gian trước khi mở rộng.** Pilot 50–100 câu trên dev. Đo riêng tốc độ sinh `y0`, chấm embedding, hai kiểu sửa và lượt chấm LLM. Ghi thời gian thực, đỉnh VRAM và tỷ lệ gắn cờ. Với `N` câu và `K` câu bị gắn cờ, tổng số đầu ra cần sinh cho A/B/C là `N + 2K` trước các lượt chạy lại do lỗi. Ví dụ, `N = 1.000` và `K = 250` cho 1.500 lượt sinh theo câu. Dùng tốc độ đo thực tế với batch dự kiến để ước tính thời gian và đối chiếu GPU quota hiện có trong tài khoản.
+- **Đo thời gian trước khi mở rộng.** Pilot 50–100 câu trên dev. Đo riêng tốc độ sinh `y0`, chấm embedding, ba kiểu sửa (B, C0, C) và lượt chấm LLM. Ghi thời gian thực, đỉnh VRAM và tỷ lệ gắn cờ. Với `N` câu và `K` câu bị gắn cờ, tổng số đầu ra cần sinh cho A/B/C0/C là `N + 3K` trước các lượt chạy lại do lỗi. Ví dụ, `N = 1.000` và `K = 250` cho 1.750 lượt sinh theo câu. Dùng tốc độ đo thực tế với batch dự kiến để ước tính thời gian và đối chiếu GPU quota hiện có trong tài khoản.
 - **Chạy nối tiếp được.** Lưu sau mỗi batch hoặc shard. Ghi `id`, `split`, `system`, `source_zh`, `baseline_vi`, điểm cosine, cờ gắn, đầu ra thô, `final_vi`, lý do fallback và thời gian. Khi chạy lại, chỉ sinh các ID còn thiếu đối với cùng mã cấu hình. Lưu cả snapshot dữ liệu, revision checkpoint, phiên bản thư viện, prompt, seed, ngưỡng và tham số giải mã.
 - **Giữ đầu vào và kết quả chấm riêng.** Xuất tệp chấm với mã bản dịch ẩn hệ thống. Giữ mapping để ghép kết quả, lưu cả phản hồi thô và JSON đã kiểm tra. Kiểm tra điều kiện của VLSP trước khi công bố dữ liệu, bản tham chiếu hoặc đầu ra dẫn xuất. Báo cáo có thể chứa thống kê tổng hợp và ví dụ được phép sử dụng. [4]
 
@@ -173,11 +209,11 @@ Mỗi T4 có **16 GB VRAM**. Bắt đầu với FP16 và thử batch nhỏ trên
 | Mốc | Công việc | Dấu hiệu hoàn thành |
 | --- | --- | --- |
 | Tuần 1, ngày 1–2 | Truy cập VLSP, kiểm tra split, chạy thử mô hình trên Kaggle, đo bộ nhớ và tốc độ. | Có tệp câu dev và bản dịch gốc với ID ổn định. |
-| Tuần 1, ngày 3–7 | Thử LLM-as-a-judge và rubric, chọn ngưỡng LaBSE, hoàn thiện prompt B/C. | Có cấu hình khóa, manifest test và prompt giám khảo. |
-| Tuần 2 | Chạy A/B/C trên test, chấm bằng LLM-as-a-judge, tính HR và chrF++, viết phân tích lỗi. | Có tập đánh giá nội bộ, bảng trước–sau, ví dụ lỗi và notebook có thể chạy lại. |
+| Tuần 1, ngày 3–7 | Thử LLM-as-a-judge và rubric, kiểm tra cổng HR < 5% trên dev, thử ngưỡng LaBSE, hoàn thiện prompt B/C0/C và quy trình chấm ẩn hệ thống. | Có cấu hình khóa (và mô hình/tập bổ sung nếu HR < 5%), manifest test, prompt giám khảo và hướng dẫn kiểm tra nhãn. |
+| Tuần 2 | Chạy A/B/C0/C trên test, chấm bằng LLM và kiểm tra mẫu nhãn, tính HR, chrF++ và COMET, viết phân tích lỗi. | Có tập đánh giá nội bộ, bảng trước–sau 4 nhánh, ví dụ lỗi và notebook có thể chạy lại. |
 | Tuần 3, nếu có | Tăng phạm vi chấm hoặc thử một LLM giám khảo khác nếu ca dương còn ít. Nếu đã có kết quả chính và đủ dữ liệu từ train, đo thử LoRA-SFT. | Có thêm bằng chứng cho kết luận chính hoặc một thí nghiệm tinh chỉnh tách riêng. |
 
-**Phương án khi pilot gặp khó khăn.** Nếu thiếu VRAM, giảm batch rồi đo lại. Nếu tốc độ thấp, thử gom câu có độ dài tương tự vào cùng batch hoặc giới hạn phần nhận xét của C dựa trên dev, sau đó đo lại tốc độ và tỷ lệ đầu ra bị cắt. Nếu chi phí chấm bằng LLM vượt ngân sách trên pilot, dùng mẫu ngẫu nhiên nhỏ hơn đã chốt trước test, báo khoảng bất định và dành một tập riêng cho phân tích lỗi. Nếu C không vượt B, vẫn báo kết quả và kiểm tra các khả năng như số ca lỗi được chấm quá ít, bộ phát hiện bỏ sót nhiều ca hoặc bản dịch mới mất thông tin từ nguồn.
+**Phương án khi pilot gặp khó khăn.** Nếu thiếu VRAM, giảm batch rồi đo lại. Nếu tốc độ thấp, thử gom câu có độ dài tương tự vào cùng batch hoặc giới hạn phần nhận xét của C dựa trên dev, sau đó đo lại tốc độ và tỷ lệ đầu ra bị cắt. Nếu chi phí chấm bằng LLM vượt ngân sách trên pilot, dùng mẫu ngẫu nhiên nhỏ hơn đã chốt trước test, báo khoảng bất định và dành một tập riêng cho phân tích lỗi. Nếu C không vượt B hoặc C0, vẫn báo kết quả và kiểm tra các khả năng như số ca lỗi được chấm quá ít, bộ phát hiện bỏ sót nhiều ca hoặc bản dịch mới mất thông tin từ nguồn.
 
 **Hướng mở rộng có điều kiện.** Khi có đủ cặp lỗi–đã sửa đáng tin cậy lấy từ train, tạo bộ ba `source`, `chosen`, `rejected`. So sánh mô hình gốc, LoRA-SFT học từ `chosen` và LoRA-CPO học từ cùng `chosen` kèm `rejected`. Đo 30–50 bước huấn luyện trước để ước tính thời gian trên T4. Chỉ chạy CPO nếu kịp hoàn thành cặp đối chứng SFT/CPO và giữ nguyên tập test. Giải mã tương phản là một thí nghiệm khác, thích hợp khi nhóm có thể điều chỉnh điểm token và so sánh trên cùng mô hình. [2], [3]
 
@@ -193,6 +229,7 @@ Mỗi T4 có **16 GB VRAM**. Bắt đầu với FP16 và thử batch nhỏ trên
 8. Thông tin checkpoint và ngôn ngữ được hỗ trợ. [Qwen2.5-3B-Instruct, model card](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct)
 9. Dung lượng bộ nhớ 16 GB mỗi card và hỗ trợ FP16. [NVIDIA T4, thông số phần cứng](https://www.nvidia.com/en-us/data-center/tesla-t4/)
 10. Môi trường notebook và bộ tăng tốc. [Kaggle Notebooks, tài liệu chính thức](https://www.kaggle.com/docs/notebooks)
+11. Độ đo chất lượng dịch ngữ nghĩa bằng mạng nơ-ron. [Rei và cộng sự, 2022 · COMET-22](https://aclanthology.org/2022.wmt-1.52/) · [Model card wmt22-comet-da](https://huggingface.co/Unbabel/wmt22-comet-da)
 
 [1]: https://aclanthology.org/2024.findings-emnlp.564/
 [2]: https://aclanthology.org/2025.naacl-long.175/
@@ -204,3 +241,4 @@ Mỗi T4 có **16 GB VRAM**. Bắt đầu với FP16 và thử batch nhỏ trên
 [8]: https://huggingface.co/Qwen/Qwen2.5-3B-Instruct
 [9]: https://www.nvidia.com/en-us/data-center/tesla-t4/
 [10]: https://www.kaggle.com/docs/notebooks
+[11]: https://aclanthology.org/2022.wmt-1.52/
