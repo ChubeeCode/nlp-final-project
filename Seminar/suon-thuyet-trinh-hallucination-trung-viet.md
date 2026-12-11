@@ -1,123 +1,127 @@
-# Reducing hallucinations in Chinese-to-Vietnamese translation
+# Mitigating hallucinations in Chinese → Vietnamese LLM translation
 
-**Seminar outline and speaker script** · 18 slides · 14–15 minutes at a measured pace, including pauses for the examples and diagrams.
+**Seminar outline and speaker script** · 20 slides · ~14–15 minutes · 4 speakers (~3.5 minutes each)
 
-Open the [HTML slide deck](slides-hallucination-trung-viet.html) alongside this script. The [pipeline report](bao-cao-pipeline-hallucination-trung-viet.md) contains the full experimental design. Read the **Say** paragraphs aloud and use the other lines as presenter cues.
+- **Presenters:** Nguyễn Chánh Chương · Phạm Hữu Nam · Huỳnh Chí Tôn · Bùi Nguyễn Đức Trọng
+- **Course:** CS418 Natural Language Processing, University of Science, VNU-HCM
+- **Files:** Open [slides-hallucination-trung-viet.html](slides-hallucination-trung-viet.html) alongside this script. Full experimental details are in [bao-cao-pipeline-hallucination-trung-viet.md](bao-cao-pipeline-hallucination-trung-viet.md).
 
-## Problem and research question
+---
 
-### Slide 01. Reducing hallucinations
+## Speaker 1 · Problem & Taxonomy (Slides 01–04 · ~3 min)
+*Suggested speaker: Nguyễn Chánh Chương*
 
-**On screen** · The Chinese source and an English gloss of a flawed translation.
+### Slide 01. Mitigating hallucinations in Chinese → Vietnamese translation
+**On screen** · Title, group members, core references, and the cover example.
 
-**Say** · A translation can be fluent enough to trust and still give the reader a fact that was never in the source. Imagine this sentence in a news update. If you read that a meeting was postponed because of heavy rain, you might repeat the reason as a fact. Our project looks at this problem in Chinese-to-Vietnamese translation. We plan to build an evaluation set and test whether asking a translation model to check its draft against the source helps it remove unsupported details.
+**Say** · Hello everyone. Today our group presents our seminar on mitigating hallucinations in Chinese-to-Vietnamese machine translation with large language models. Our talk builds on three core papers — Benkirane et al. (EMNLP 2024), Sennrich et al. (EACL 2024), and Tang et al. (NAACL 2025) — and concludes with our experimental plan for the final project.
 
-### Slide 02. What did the translation add?
+### Slide 02. Why do MT hallucinations break user trust?
+**On screen** · Compare the two tables: fluent Zh→Vi addition (left) and real En→Zh ALMA-7B-R repetition loop (right).
 
-**On screen** · Pause after pointing to the highlighted Vietnamese phrase.
+**Say** · Machine translation hallucinations are dangerous because they break faithfulness in two very different ways. On the left, the Chinese sentence “会议推迟到周五。” says only that the meeting was postponed until Friday. A fluent Vietnamese translation adds “vì mưa lớn” — because of heavy rain — a cause that never existed in the source. In news, contracts, or business communication, a reader has no clue that detail was fabricated. On the right is a real LLM failure reported by Tang et al. (2025, Appendix J, Table 24): ALMA-7B-R collapses into repeating the Chinese word for “answer” dozens of times.
 
-**Say** · The Chinese sentence, “会议推迟到周五。”, says that the meeting was postponed until Friday. The Vietnamese draft reads “Cuộc họp được hoãn đến thứ Sáu vì mưa lớn.” The highlighted phrase means “because of heavy rain.” The source provides the new day and leaves the reason unspecified. Notice that the draft gets the meeting and the timing right. That is what makes the extra detail easy to miss. We will use this same sentence to show what counts as an error and how the system is supposed to revise it.
+### Slide 03. What is sentence-level hallucination mitigation?
+**On screen** · Trace the top Input → MT + Mitigation → Output diagram, then the 3-row definition table and out-of-scope note.
 
-### Slide 03. Which errors count?
+**Say** · Our task takes one modern Chinese sentence as input and produces one faithful Vietnamese translation as output. Following Benkirane et al. (2024, §2.2–2.3) and HAT (Chatterjee et al., 2026), a hallucination introduces content unrelated to or unsupported by the source, or collapses into detached repetition. We track omissions separately so a repair method cannot cheat by deleting valid facts, and we accept faithful Vietnamese paraphrases that preserve the source meaning. Document-level context, Vietnamese-to-Chinese translation, and purely stylistic edits are outside our scope.
 
-**On screen** · Point to each row as you explain the label.
+### Slide 04. What dimensions define MT hallucinations?
+**On screen** · Walk top-to-bottom down the taxonomy tree: Severity → Detachment → Oscillatory loops → Zh→Vi Script Risk.
 
-**Say** · The input is one sentence in modern Chinese and the output is one Vietnamese translation. We call an output a hallucination when it adds unsupported content or drifts away from the source. If the translation says only that the meeting was postponed, it has dropped Friday, so we record an omission. A Vietnamese sentence that expresses the same meaning in different words is a faithful paraphrase. These distinctions matter later. A revision that removes the false cause and also drops Friday has changed one kind of error into another.
+**Say** · Prior work categorizes MT hallucinations along three useful axes. First, HalOmi grades severity from No, Small (1–2 words), Partial (3 or more words), up to Full hallucination. Second, HalloMTBench (2026) separates source detachment — drifting from the source facts — from instruction detachment — breaking formatting or language rules. Third, for Chinese-to-Vietnamese specifically, models can leak untranslated Han characters or copy source spans directly into Vietnamese. *Handover:* With these failure modes defined, where in the translation pipeline does the literature intervene? I’ll hand over to Speaker 2.
 
-### Slide 04. Where can we intervene?
+---
 
-**On screen** · Move from training to decoding to post-translation detection.
+## Speaker 2 · Literature Review (Slides 05–10 · ~5 min)
+*Suggested speaker: Phạm Hữu Nam*
 
-**Say** · These three papers intervene at different points. Tang and colleagues build preference pairs from faulty and corrected translations and use them to fine-tune a model. That takes suitable pairs and training time. Sennrich and colleagues intervene during decoding by rescoring tokens to favor output grounded in the source. That requires access to the model’s token scores. Benkirane and colleagues detect hallucinations after a translation has been generated, using LLMs or sentence embeddings. We start from post-translation detection and add a revision step for the sentences that it flags.
+### Slide 05. Where can we intervene against hallucinations?
+**On screen** · Trace the 3-branch literature tree: After translation → During decoding → During training.
 
-### Slide 05. Does checking the source improve revision?
+**Say** · Recent research intervenes at three distinct stages. Benkirane et al. (2024) intervene after translation to detect hallucinations using LLMs or cross-lingual embeddings. Sennrich et al. (2024) intervene during decoding by rescoring token probabilities. Tang et al. (2025) intervene during training using preference optimization. Each stage represents a different trade-off between training compute and test-time latency.
 
-**On screen** · Introduce the two project outputs.
+### Slide 06. How LLMs & embeddings perform on Chinese (HalOmi)
+**On screen** · Point to the detection pipeline (left), then the EN→ZH / ZH→EN MCC bar chart from Figure 15 (right).
 
-**Say** · Our first output is a Chinese-to-Vietnamese evaluation set with hallucination labels from an LLM judge. Our second is a revision method that asks the translator to verify details in its draft before rewriting. The experiment compares that method with two alternatives on the same flagged sentences. One translates the source again, and the other rewrites the existing draft directly. Each revision gets one model call. This setup lets us ask what the explicit checking step adds. The main experiment uses existing checkpoints and runs through inference on Kaggle with two T4 GPUs.
+**Say** · Benkirane et al. (EMNLP 2024 Findings) evaluate eight zero-shot LLMs and four sentence embeddings — SONAR, OpenAI text-embedding-3-large, Cohere Embed v3, and Mistral-embed — across 16 translation directions on HalOmi (2,558 test sentences). On Chinese, their findings are striking: in English-to-Chinese, Llama3-70B and OpenAI embeddings both reach 0.78 MCC, more than double BLASER-QE at 0.31; in Chinese-to-English, SONAR leads at 0.65 MCC. Two caveats directly shape our project: first, they had to exclude Llama3-8B because an 8B model struggled to understand the detection task (§2.3, footnote 2); second, high-resource directions are heavily imbalanced — 79 to 94 percent clean — and detection alone does not fix the translation.
 
-## Data, detection, and revision
+### Slide 07. Source- & Language-Contrastive Decoding
+**On screen** · Walk through the contrastive input diagram (left), then the M2M-100 defect-reduction bar chart from Tables 3–4 (right).
 
-### Slide 06. VLSP 2022
+**Say** · Sennrich et al. (EACL 2024) modify the decoding objective without retraining or external models. At every token step, they subtract the probability of that token under a random source sentence (source-contrastive, weighted by λ_src = 0.7) and under a wrong language indicator (language-contrastive, λ_lang = 0.1). Across 57 Flores-101 directions on M2M-100 and SMaLL-100, this cuts severe errors (chrF2 below 10) by 67 to 83 percent and oscillatory loops by 75 to 92 percent. However, running contrastive passes on every sentence adds parallel decoding cost and slightly degrades already-clean high-resource pairs — M2M-100 drops from 61.3 to 60.7 chrF2 (Table 1, §8) — and their LLM proof of concept (§5) only tested language-contrastive decoding on Llama-2 for English-to-German and French.
 
-**On screen** · Point to the source–reference pair, then the official splits.
+### Slide 08. Hallucination-focused Preference Optimization (CPO)
+**On screen** · Trace the 4-step pipeline (top), emphasizing Step 3 (99.6% MR) and the Table 4 & 6 comparison table (bottom).
 
-**Say** · We use the Chinese-to-Vietnamese portion of VLSP 2022 from ViBidirectionMT-Eval. Each record pairs a Chinese source with a Vietnamese reference. We keep the official train, development, and test splits, and assign a stable ID to each sentence so that we can match outputs across systems. The development set is where we set the prompts and thresholds. The held-out test set is where we compare systems. The training split is available for optional fine-tuning. The references help us score translation quality, while the hallucination judge checks each generated translation directly against its source.
+**Say** · Tang et al. (NAACL 2025) target LLM hallucinations at training time on ALMA-7B-R. First, they translate millions of NewsCrawl sentences and flag hallucinations using BLASER 2.0-QE (HS ≥ 0.5). Second, they repair flagged sentences offline: testing multiple strategies in Table 3, epsilon sampling (n = 40) with LaBSE re-ranking achieves a 99.6 percent average mitigation rate. Third, they fine-tune with Scaled Contrastive Preference Optimization mixed with general quality data, cutting hallucination rate by 96 percent (from 0.127% to 0.005%) while preserving WMT’23 COMET at 81.6 and outperforming SFT alone (Table 6). The catch is compute: Appendix B reports about 1,150 V100 GPU hours for offline mining plus 8 H100 GPUs for training, and only English-to-X directions were tested.
 
-### Slide 07. What does the judge label?
+### Slide 09. Why span-level rationale beats bare binary labels
+**On screen** · Compare HAT (left) with Benkirane et al. lessons (right).
 
-**On screen** · Follow the arrow from the judge’s input to its verdict.
+**Say** · For evaluation, two lessons stand out. HAT (Chatterjee et al., ACL 2026) shows why annotation must separate true hallucinations from ordinary translation errors and mark the exact unsupported span. Combined with Benkirane et al.’s warning about class imbalance and weak 8B judges, a bare 0-or-1 label is too opaque. Asking our judge for a structured label, unsupported span, and short rationale lets bilingual readers audit whether the judge actually caught the real error.
 
-**Say** · The judge receives a Chinese source and one Vietnamese output. In our meeting example, it should mark the output as a hallucination, identify “vì mưa lớn” as the unsupported span, and explain that the source gives no cause for the delay. We ask for a structured response so we can check the label and keep the reason for analysis. The available labels are hallucination, no hallucination, and uncertain. The label summarizes the sentence, while the span and reason help us see whether the judge caught the detail we care about.
+### Slide 10. Comparing approaches and locating our gap
+**On screen** · Walk down the four rows of the table, landing on the highlighted bottom row.
 
-### Slide 08. Which translations get revised?
+**Say** · Putting all three papers side by side clarifies our research gap. Detection alone does not repair; uniform contrastive decoding hurts clean high-resource translations; and CPO requires compute far beyond student Kaggle GPUs and has not been tested on Chinese-to-Vietnamese. *Handover:* So how do we design a selective, training-free pipeline that fits Kaggle 2× T4? Speaker 3 will present our project design.
 
-**On screen** · Trace the pipeline through both branches.
+---
 
-**Say** · We start with Qwen2.5-3B-Instruct and generate one Vietnamese draft for each Chinese sentence. LaBSE then compares the draft with its source. A sentence below the cutoff is eligible for revision. A sentence that clears the cutoff keeps the draft across all four systems. During evaluation, the LLM judge also sees retained drafts for the selected test IDs. That matters because a clean-looking batch of revisions could still leave many hallucinations untouched. Including retained drafts gives us a way to measure missed errors in the final outputs.
+## Speaker 3 · Data & Proposed Method (Slides 11–14 · ~3.5 min)
+*Suggested speaker: Huỳnh Chí Tôn*
 
-### Slide 09. How the LaBSE filter works
+### Slide 11. Does checking the source improve inference-time revision?
+**On screen** · Read the central question and point to the two concrete outputs.
 
-**On screen** · Distinguish the development cutoff from the judge’s label.
+**Say** · Our central research question is: given the exact same flagged sentences and one repair generation per sentence, does asking the model to verify its draft against the Chinese source reduce hallucinations better than blind retranslation or direct rewriting? Our project delivers two outputs: a Chinese-to-Vietnamese hallucination evaluation set labeled by an independent LLM judge with human cross-checking, and a selective source-guided revision pipeline runnable on Kaggle 2× T4 via inference alone.
 
-**Say** · LaBSE represents the Chinese source and the Vietnamese draft as vectors in the same space. We calculate their cosine similarity and flag the draft if its score falls below a cutoff selected on development data. We freeze that cutoff before test. This gives us a practical way to decide where to spend a second model call. Its limitation is visible in the example. A sentence can agree with the source on the meeting and the date while adding one unsupported reason. The overlap can keep the similarity high enough for the draft to pass.
+### Slide 12. Chinese–Vietnamese splits in VLSP 2022 (ViBidirectionMT-Eval)
+**On screen** · Point to the official split table, then the amber box covering limitations and the FLORES-200 backup.
 
-### Slide 10. Check the source, then rewrite
+**Say** · We use the Chinese-to-Vietnamese splits of VLSP 2022 from ViBidirectionMT-Eval: 300,348 train, 1,000 dev, and 1,000 test pairs, keeping official splits and stable sentence IDs. Using Vietnamese data directly addresses a practical, under-studied language pair. We explicitly account for two dataset limitations: first, VLSP has no pre-existing hallucination labels, so we generate drafts and label them; second, it is gated on Hugging Face — if access is not approved by Day 2, we switch immediately to open FLORES-200 (`zho_Hans → vie_Latn`, 997 dev and 1,012 test pairs) so our schedule never stalls.
 
-**On screen** · Walk through the draft, the claim check, and the corrected Vietnamese sentence.
+### Slide 13. Selective hybrid detection and source-guided revision
+**On screen** · Trace the full-width architecture diagram: Baseline draft → Hybrid Gate (dashed passthrough vs. flagged path) → B / C / D → Eval.
 
-**Say** · For a flagged sentence, the source-guided prompt gives the model the Chinese sentence and its first Vietnamese draft. It asks the model to check details such as people, places, numbers, dates, and causes, identify anything unsupported, and then rewrite the translation. Here, the check should find that Friday is supported and heavy rain is unsupported. The revised sentence keeps Friday and drops the cause. We save the model’s short explanation for error analysis and give the judge only the final translation and the original source. This example illustrates the intended behavior.
+**Say** · Here is our unified pipeline. First, Qwen2.5-3B-Instruct in FP16 generates one deterministic draft `y0` per Chinese sentence. Second, our hybrid gate flags a draft if either a CJK regex detects leaked Han characters or LaBSE cosine similarity falls below a cutoff frozen on dev — motivated by LaBSE’s strong alignment performance in Tang et al. (Table 3). Unflagged sentences keep `y0` across all four systems. Flagged sentences enter three competing repair branches — B, C, and D — before blinded evaluation.
 
-### Slide 11. Four systems, one baseline
+### Slide 14. Four systems, one baseline, clean ablation
+**On screen** · Walk down the A / B / C / D comparison table, highlighting C vs. D as the ablation.
 
-**On screen** · Point to C and D together when explaining the control.
+**Say** · Our experiment compares four systems on the exact same checkpoint, drafts, and flagged IDs. System A keeps `y0` using deterministic decoding. System B retranslates the Chinese source using fixed-seed sampling — sampling is necessary because re-running A’s exact prompt deterministically would just repeat `y0`. System C is our ablation control: it sees both `source_zh` and `y0` and rewrites directly without a claim check. System D lists unsupported entities, dates, or causes against `source_zh` before rewriting. We test deterministic decoding for C and D on dev first so that D versus C cleanly isolates the explicit checking step. Any parse failure falls back to `y0` and is logged. *Handover:* Next, Speaker 4 will explain how we evaluate, analyze, and execute this plan.
 
-**Say** · System A keeps the first draft for every sentence. B retranslates flagged sentences from the original Chinese. C sees the source and the draft, then rewrites it directly. D sees those same inputs and checks the draft’s claims before rewriting. B, C, and D share the same flagged IDs and each gets one generation per flagged sentence. If a revision fails to produce a usable translation, we keep the original and record the failure. Comparing D with B tests the full strategy. Comparing D with C estimates what the explicit checking step adds to direct revision.
+---
 
-## Evaluation and roadmap
+## Speaker 4 · Evaluation, Analysis, Timeline & Future Work (Slides 15–20 · ~3.5 min)
+*Suggested speaker: Bùi Nguyễn Đức Trọng*
 
-### Slide 12. Keep the judge consistent
+### Slide 15. Independent LLM judge with human cross-check
+**On screen** · Walk through the four rows: Judge selection, Blinded JSON output, Human validation (Cohen’s κ), and Sample budget.
 
-**On screen** · Show the shared judging protocol and the human cross-check.
+**Say** · To avoid self-preference bias and the small-model weakness noted by Benkirane et al., we choose a capable LLM judge from a different model family than Qwen2.5 and freeze its prompt and JSON rubric on dev. The judge sees only the Chinese source and one Vietnamese translation — never the system name or flag status — and outputs a label, error type, unsupported span, and reason. Two Chinese–Vietnamese readers independently label 30 to 50 blinded outputs; we report Cohen’s kappa (to handle class imbalance) and agreement with the judge. We aim to judge all 1,000 test IDs, falling back to 200–300 preselected random IDs only if the dev pilot exceeds budget.
 
-**Say** · We choose the judge, prompt, and rubric on development data and prefer a different checkpoint from the translator. We hide system names and flag status. Two Chinese–Vietnamese readers independently cross-check a sample of 30 to 50 translations, resolve disagreements, and compare their agreed labels with the judge’s. We aim to judge all one thousand test sentences. If the pilot shows that judging exceeds the budget, we select the same 200 to 300 random test IDs for all systems, independently of LaBSE scores. We report uncertain cases and compare IDs with valid judgments across all four systems.
+### Slide 16. How will we evaluate faithfulness, quality, and cost?
+**On screen** · Walk down the three metric rows: Hallucination & safety, Translation quality, and Detector & runtime.
 
-### Slide 13. Fewer errors, faithful translations?
+**Say** · We evaluate along three dimensions. First, faithfulness and safety: hallucination rate with raw counts `n/N`, successful repairs, newly introduced errors, CJK leakage rate, and unusable or fallback rate. Second, overall translation quality on all 1,000 test sentences using both chrF++ (character and word overlap) and COMET-22 (semantic adequacy, so valid Vietnamese paraphrases are not penalized). Third, detector MCC, precision, recall, token usage, and wall-clock runtime on T4.
 
-**On screen** · Contrast the judging sample with the full test set used for translation-quality metrics.
+### Slide 17. Quantitative comparison and four error cases
+**On screen** · Point to the 4-row error analysis table.
 
-**Say** · For each system, the hallucination rate is the number of outputs labeled as hallucinations divided by the number of test IDs with valid judgments across all four systems. We also count successful repairs and newly introduced hallucinations. For overall translation quality, chrF plus plus measures overlap with the Vietnamese reference at the character and word level. COMET adds a measure of semantic quality. We compute both on all one thousand test sentences, even if we use the smaller judging sample. Together, these measures let us check whether a lower hallucination rate comes with a loss in translation quality.
+**Say** · Beyond paired tables with bootstrap confidence intervals and raw counts, we will inspect four representative error cases: Case 1 where D removes an unsupported span that B and C leave in; Case 2 where a flagged hallucination survives all repairs; Case 3 where our hybrid gate misses a subtle hallucination; and Case 4 where revision harms a clean draft by dropping a date or entity. Inspecting source, all four outputs, and judge rationales shows whether the bottleneck lies in detection or revision.
 
-### Slide 14. What would count as a win?
+### Slide 18. Roadmap and Week-1 hard gate
+**On screen** · Walk down Week 1 (with the 5% HR gate), Week 2, and Week 3.
 
-**On screen** · Point first to D versus B and C, then to D versus A.
+**Say** · Our 2-to-3-week roadmap fits comfortably on Kaggle T4 GPUs — Qwen2.5-3B-Instruct in FP16 plus LaBSE use under 9 GB of a 16 GB card. In Week 1, we verify VLSP or switch to FLORES-200 by Day 2, run a 50–100 sentence dev pilot, and enforce a hard gate: if the baseline hallucination rate is below 5 percent, we immediately add a weaker model like Qwen2.5-1.5B or NLLB-200, or a parallel long-sentence subset, so our test comparison has enough error cases. Week 2 runs systems A through D, judging, human cross-checking, and error analysis. Week 3 checks judge robustness and finalizes our 4-page English ACL Short Paper.
 
-**Say** · We would look for a lower hallucination rate in D than in both retranslation and direct revision. We also compare D with the original draft to see whether the improvement carries through to the final output. A promising result would combine fewer hallucinations with stable chrF plus plus and COMET scores and few newly introduced errors. We will report the counts behind the rates. If only a handful of drafts contain errors, a large percentage change can come from a few sentences. The numbers and the examples together will tell us how much confidence to place in the comparison.
+### Slide 19. Which observed errors should guide the next step?
+**On screen** · Read the three `error pattern → next experiment` rows.
 
-### Slide 15. Examine the individual cases
+**Say** · Looking ahead, our future work is directly tied to what error analysis reveals. If the hybrid gate misses subtle additions, we will upgrade to reference-free QE such as COMETKiwi or multilingual NLI. If inference-time revision still leaves residual errors, we can mine preference pairs from VLSP train for LoRA-SFT or CPO following Tang et al., or test selective contrastive decoding following Sennrich et al. Finally, context-dependent errors point toward document-level Chinese-to-Vietnamese translation.
 
-**On screen** · Move through the four examples the team will look for.
+### Slide 20. Papers, models, datasets, and metrics
+**On screen** · Leave the two-column references visible during Q&A.
 
-**Say** · We plan to examine four kinds of cases. First, a hallucination that D fixes and both alternatives leave in. Second, an error that survives every revision. Third, a faulty draft that LaBSE fails to flag. Fourth, a faithful draft that revision makes worse. For each case, we will inspect the Chinese source, all four Vietnamese outputs, the flagged span, and the judge’s reasoning. These cases help explain where an error entered the pipeline. If a revised sentence loses a date or changes a number, the examples will make that loss visible alongside the scores.
-
-### Slide 16. A two-to-three-week plan
-
-**On screen** · Walk through the three milestones from left to right.
-
-**Say** · In week one, we verify the VLSP splits, measure runtime and GPU memory on Kaggle, and pilot on 50 to 100 development sentences. We tune the LaBSE cutoff, test the judging rubric, and finalize the three revision prompts. If the pilot hallucination rate is below five percent, we add a second translation model or a separately defined set of long or noisy sentences before locking the test settings.
-
-In week two, we run systems A through D, judge their outputs, cross-check a sample, and report hallucination rate, chrF plus plus, COMET, and representative errors.
-
-If week three is available, we can judge more outputs or try a second judge. With the main results and enough training data in hand, we can pilot LoRA-SFT. Preference tuning with CPO is a further extension if time allows for a matched comparison.
-
-### Slide 17. Can we remove the error and keep the meaning?
-
-**On screen** · Return to the corrected meeting sentence.
-
-**Say** · Let’s return to the meeting. The corrected Vietnamese sentence still says that it was postponed until Friday. The invented cause is gone. This is the behavior we want to test across many sentences. The four systems give us a way to ask whether the explicit check improves on ordinary retranslation and direct rewriting, and the evaluation will show whether that improvement comes at a cost to translation quality. The sentence on screen is an illustration. The held-out experiment will tell us how often the method can produce this kind of repair.
-
-### Slide 18. References
-
-**On screen** · Leave the references visible for questions.
-
-**Say** · These are the sources behind the project. The first three papers cover detection, preference tuning, and decoding. The remaining references document the data, annotation approach, sentence embeddings, and translation metrics. Thank you. We’re happy to take questions.
+**Say** · Here are the full references for the papers, models, datasets, and metrics behind our seminar. Thank you for listening — we are happy to take your questions.
