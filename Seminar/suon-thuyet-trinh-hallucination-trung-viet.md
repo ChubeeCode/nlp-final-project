@@ -70,9 +70,9 @@ Open the [HTML slide deck](slides-hallucination-trung-viet.html) alongside this 
 
 ### Slide 11. Four systems, one baseline
 
-**On screen** · Point to C0 and C together when explaining the control.
+**On screen** · Point to C and D together when explaining the control.
 
-**Say** · System A keeps the first draft for every sentence. B retranslates flagged sentences from the original Chinese. C zero sees the source and the draft, then rewrites it directly. C sees those same inputs and checks the draft’s claims before rewriting. B, C zero, and C share the same flagged IDs and each gets one generation per flagged sentence. If a revision fails to produce a usable translation, we keep the original and record the failure. Comparing C with B tests the full strategy. Comparing C with C zero shows what the explicit checking step adds to direct revision.
+**Say** · System A keeps the first draft for every sentence. B retranslates flagged sentences from the original Chinese. C sees the source and the draft, then rewrites it directly. D sees those same inputs and checks the draft’s claims before rewriting. B, C, and D share the same flagged IDs and each gets one generation per flagged sentence. If a revision fails to produce a usable translation, we keep the original and record the failure. Comparing D with B tests the full strategy. Comparing D with C estimates what the explicit checking step adds to direct revision.
 
 ## Evaluation and roadmap
 
@@ -90,15 +90,15 @@ Open the [HTML slide deck](slides-hallucination-trung-viet.html) alongside this 
 
 ### Slide 14. What would count as a win?
 
-**On screen** · Point first to C versus B and C0, then to C versus A.
+**On screen** · Point first to D versus B and C, then to D versus A.
 
-**Say** · We would look for a lower hallucination rate in C than in both retranslation and direct revision. We also compare C with the original draft to see whether the improvement carries through to the final output. A promising result would combine fewer hallucinations with stable chrF plus plus and COMET scores and few newly introduced errors. We will report the counts behind the rates. If only a handful of drafts contain errors, a large percentage change can come from a few sentences. The numbers and the examples together will tell us how much confidence to place in the comparison.
+**Say** · We would look for a lower hallucination rate in D than in both retranslation and direct revision. We also compare D with the original draft to see whether the improvement carries through to the final output. A promising result would combine fewer hallucinations with stable chrF plus plus and COMET scores and few newly introduced errors. We will report the counts behind the rates. If only a handful of drafts contain errors, a large percentage change can come from a few sentences. The numbers and the examples together will tell us how much confidence to place in the comparison.
 
 ### Slide 15. Examine the individual cases
 
 **On screen** · Move through the four examples the team will look for.
 
-**Say** · We plan to examine four kinds of cases. First, a hallucination that C fixes and both alternatives leave in. Second, an error that survives every revision. Third, a faulty draft that LaBSE fails to flag. Fourth, a faithful draft that revision makes worse. For each case, we will inspect the Chinese source, all four Vietnamese outputs, the flagged span, and the judge’s reasoning. These cases help explain where an error entered the pipeline. If a revised sentence loses a date or changes a number, the examples will make that loss visible alongside the scores.
+**Say** · We plan to examine four kinds of cases. First, a hallucination that D fixes and both alternatives leave in. Second, an error that survives every revision. Third, a faulty draft that LaBSE fails to flag. Fourth, a faithful draft that revision makes worse. For each case, we will inspect the Chinese source, all four Vietnamese outputs, the flagged span, and the judge’s reasoning. These cases help explain where an error entered the pipeline. If a revised sentence loses a date or changes a number, the examples will make that loss visible alongside the scores.
 
 ### Slide 16. A two-to-three-week plan
 
@@ -106,7 +106,7 @@ Open the [HTML slide deck](slides-hallucination-trung-viet.html) alongside this 
 
 **Say** · In week one, we verify the VLSP splits, measure runtime and GPU memory on Kaggle, and pilot on 50 to 100 development sentences. We tune the LaBSE cutoff, test the judging rubric, and finalize the three revision prompts. If the pilot hallucination rate is below five percent, we add a second translation model or a separately defined set of long or noisy sentences before locking the test settings.
 
-In week two, we run all four systems, judge their outputs, cross-check a sample, and report hallucination rate, chrF plus plus, COMET, and representative errors.
+In week two, we run systems A through D, judge their outputs, cross-check a sample, and report hallucination rate, chrF plus plus, COMET, and representative errors.
 
 If week three is available, we can judge more outputs or try a second judge. With the main results and enough training data in hand, we can pilot LoRA-SFT. Preference tuning with CPO is a further extension if time allows for a matched comparison.
 
