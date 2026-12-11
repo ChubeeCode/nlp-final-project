@@ -583,7 +583,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <div><h3>Hide system names</h3><p>Use the same source and criteria for each A/B/C0/C output.</p></div>
           <div class="accent"><h3>Track uncertainty</h3><p>Report uncertain judgments and compare shared valid IDs.</p></div>
         </div>
-        <p class="note">Target all 1,000 test sentences. If runtime is limited, preselect a random sample of 200–300.</p>
+        <p class="note">Aim to judge all 1,000 test sentences. If the pilot exceeds the judging budget, preselect 200–300 test sentences at random.</p>
       </div>
       <footer class="slide-foot"><span>Two readers cross-check a sample of 30–50 translations.</span><span>12 / 18</span></footer>
     </section>
@@ -640,9 +640,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="slide-main">
         <h2 id="title-16">A two-to-three-week plan</h2>
         <ol class="triptych" role="list">
-          <li><p class="sequence">Week 1</p><h3>Pilot</h3><p>Run 50–100 dev sentences. If HR is below 5%, add a model or a long/noisy sentence set.</p></li>
-          <li class="accent"><p class="sequence">Week 2</p><h3>Run the test</h3><p>Compare A/B/C0/C, score outputs, and inspect errors.</p></li>
-          <li><p class="sequence">Week 3, if available</p><h3>Check robustness</h3><p>Label more outputs or try a second LLM judge.</p></li>
+          <li>
+            <p class="sequence">Week 1</p><h3>Pilot and lock settings</h3>
+            <p>Verify the data, measure runtime and GPU memory, and tune on 50–100 dev sentences.</p>
+            <p class="caption">If hallucination rate is below 5%, add a translation model or a long/noisy sentence set.</p>
+          </li>
+          <li class="accent">
+            <p class="sequence">Week 2</p><h3>Test and analyze</h3>
+            <p>Run A/B/C0/C and cross-check a sample of LLM labels.</p>
+            <p class="caption">Report hallucination rate, chrF++, COMET, and representative errors.</p>
+          </li>
+          <li>
+            <p class="sequence">Week 3, optional</p><h3>Check robustness</h3>
+            <p>Judge more outputs or try a second LLM judge.</p>
+            <p class="caption">Pilot LoRA-SFT if the main results and enough training data are ready.</p>
+          </li>
         </ol>
       </div>
       <footer class="slide-foot"><span>Kaggle 2× T4</span><span>16 / 18</span></footer>

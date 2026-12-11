@@ -1,169 +1,123 @@
-# Sườn seminar giảm hallucination trong dịch máy Trung → Việt
+# Reducing hallucinations in Chinese-to-Vietnamese translation
 
-**Tên đề tài:** Xây dựng tập đánh giá và giảm hallucination bằng dịch lại có đối chiếu nguồn cho dịch máy Trung → Việt.
+**Seminar outline and speaker script** · 18 slides · 14–15 minutes at a measured pace, including pauses for the examples and diagrams.
 
-**Bố cục:** 15 slide, gồm trang tiêu đề và tài liệu tham khảo. Thời lượng gợi ý 14–15 phút nếu lớp chưa ấn định thời gian. Seminar trình bày thiết kế và kế hoạch thực nghiệm. Những ví dụ minh họa trong sườn được tạo để giải thích bài toán. [Yêu cầu seminar](LM-code_requirements.pdf) · [Báo cáo pipeline chi tiết](bao-cao-pipeline-hallucination-trung-viet.md)
+Open the [HTML slide deck](slides-hallucination-trung-viet.html) alongside this script. The [pipeline report](bao-cao-pipeline-hallucination-trung-viet.md) contains the full experimental design. Read the **Say** paragraphs aloud and use the other lines as presenter cues.
 
-**Mạch dẫn:** Một bản dịch tự thêm thông tin → xác định lỗi → xem các nghiên cứu can thiệp ở đâu → giải thích phương pháp nhóm chọn → dùng cùng một tập câu để kiểm tra hiệu quả.
+## Problem and research question
 
-## Phần I. Cho người nghe thấy vấn đề
+### Slide 01. Reducing hallucinations
 
-### Slide 01. Tiêu đề và câu hỏi mở đầu
+**On screen** · The Chinese source and an English gloss of a flawed translation.
 
-**Trên slide:** Tên đề tài, tên nhóm và thành viên, cặp ngôn ngữ Trung → Việt.
+**Say** · A translation can be fluent enough to trust and still give the reader a fact that was never in the source. Imagine this sentence in a news update. If you read that a meeting was postponed because of heavy rain, you might repeat the reason as a fact. Our project looks at this problem in Chinese-to-Vietnamese translation. We plan to build an evaluation set and test whether asking a translation model to check its draft against the source helps it remove unsupported details.
 
-**Nói và chuyển:** “Khi bản dịch tiếng Việt đọc rất tự nhiên, làm sao biết mô hình có tự thêm thông tin? Hãy xem một câu ngắn.”
+### Slide 02. What did the translation add?
 
-### Slide 02. Một bản dịch trôi chảy đã thêm gì?
+**On screen** · Pause after pointing to the highlighted Vietnamese phrase.
 
-**Trên slide:** Đặt ba dòng cạnh nhau để người nghe không biết tiếng Trung vẫn theo được.
+**Say** · The Chinese sentence, “会议推迟到周五。”, says that the meeting was postponed until Friday. The Vietnamese draft reads “Cuộc họp được hoãn đến thứ Sáu vì mưa lớn.” The highlighted phrase means “because of heavy rain.” The source provides the new day and leaves the reason unspecified. Notice that the draft gets the meeting and the timing right. That is what makes the extra detail easy to miss. We will use this same sentence to show what counts as an error and how the system is supposed to revise it.
 
-| Dòng | Nội dung |
-| --- | --- |
-| Câu nguồn | `会议推迟到周五。` |
-| Nghĩa của câu nguồn | Cuộc họp được hoãn đến thứ Sáu. |
-| Bản dịch máy minh họa | Cuộc họp được hoãn đến thứ Sáu **vì mưa lớn**. |
+### Slide 03. Which errors count?
 
-**Nói và chuyển:** Chiếu bản dịch trước, rồi tô đậm “vì mưa lớn”. Giải thích rằng người đọc bản tin có thể tin đây là nguyên nhân thật và truyền đạt nó cho người khác. “Nhóm cần xác định loại lỗi này trước khi thiết kế cách sửa.”
+**On screen** · Point to each row as you explain the label.
 
-### Slide 03. Phạm vi, đầu vào và đầu ra
+**Say** · The input is one sentence in modern Chinese and the output is one Vietnamese translation. We call an output a hallucination when it adds unsupported content or drifts away from the source. If the translation says only that the meeting was postponed, it has dropped Friday, so we record an omission. A Vietnamese sentence that expresses the same meaning in different words is a faithful paraphrase. These distinctions matter later. A revision that removes the false cause and also drops Friday has changed one kind of error into another.
 
-**Trên slide:** Câu nguồn tiếng Trung hiện đại → hệ thống dịch → bản dịch tiếng Việt cuối. Dùng lại ví dụ ở slide 02 để phân biệt ba trường hợp.
+### Slide 04. Where can we intervene?
 
-- **Tự thêm:** “Cuộc họp được hoãn đến thứ Sáu vì mưa lớn.” Gắn nhãn hallucination cho chi tiết thiếu căn cứ.
-- **Bỏ sót:** “Cuộc họp được hoãn.” Ghi riêng lỗi mất mốc thời gian.
-- **Diễn đạt tương đương:** “Cuộc họp được dời sang thứ Sáu.” Chấp nhận vì giữ nghĩa nguồn.
+**On screen** · Move from training to decoding to post-translation detection.
 
-**Nói và chuyển:** “Nhóm đánh giá ở cấp câu và có thể lưu thêm đoạn sai để phân tích. Khi đã biết lỗi cần tìm là gì, câu tiếp theo là nên can thiệp vào lúc nào.”
+**Say** · These three papers intervene at different points. Tang and colleagues build preference pairs from faulty and corrected translations and use them to fine-tune a model. That takes suitable pairs and training time. Sennrich and colleagues intervene during decoding by rescoring tokens to favor output grounded in the source. That requires access to the model’s token scores. Benkirane and colleagues detect hallucinations after a translation has been generated, using LLMs or sentence embeddings. We start from post-translation detection and add a revision step for the sentences that it flags.
 
-## Phần II. Đi từ ba paper đến phương án của nhóm
+### Slide 05. Does checking the source improve revision?
 
-### Slide 04. Ba paper can thiệp ở đâu?
+**On screen** · Introduce the two project outputs.
 
-**Trên slide:** Vẽ trục **huấn luyện → giải mã → sau khi dịch**. Mỗi điểm đặt một paper và một ý chính.
+**Say** · Our first output is a Chinese-to-Vietnamese evaluation set with hallucination labels from an LLM judge. Our second is a revision method that asks the translator to verify details in its draft before rewriting. The experiment compares that method with two alternatives on the same flagged sentences. One translates the source again, and the other rewrites the existing draft directly. Each revision gets one model call. This setup lets us ask what the explicit checking step adds. The main experiment uses existing checkpoints and runs through inference on Kaggle with two T4 GPUs.
 
-| Paper | Ý tưởng | Điều kiện hoặc giới hạn |
-| --- | --- | --- |
-| Tang và cộng sự | Tạo cặp bản dịch lỗi–đã sửa và dùng CPO để giảm lỗi qua tinh chỉnh. | Cần thu đủ cặp có chất lượng để huấn luyện. [2] |
-| Sennrich và cộng sự | Đổi điểm token trong lúc giải mã để bản dịch phụ thuộc hơn vào đúng nguồn. | Cần truy cập và điều chỉnh điểm token lúc sinh. [3] |
-| Benkirane và cộng sự | Dùng LLM hoặc độ tương đồng embedding để phát hiện lỗi trên bản dịch đã sinh. | Phát hiện ở cấp câu và cần một bước sửa để thay đổi đầu ra. [1] |
+## Data, detection, and revision
 
-**Nói và chuyển:** “Nhóm lấy cách gắn cờ từ hướng phát hiện và ý tưởng tạo bản dịch thay thế từ Tang. Trong thời gian của đồ án, cả hai có thể thử ngay trên mô hình có sẵn.”
+### Slide 06. VLSP 2022
 
-### Slide 05. Nhóm đề xuất gì và kiểm chứng điều gì?
+**On screen** · Point to the source–reference pair, then the official splits.
 
-**Trên slide:** Hai đầu ra dự kiến gồm **tập đánh giá Trung → Việt có nhãn do LLM tạo** và **phương pháp dịch lại có đối chiếu nguồn**. Chốt câu hỏi nghiên cứu ngay trên slide: *Với cùng những câu bị gắn cờ, việc đối chiếu bản dịch cũ với câu nguồn có giảm lỗi tốt hơn dịch lại thông thường và sửa trực tiếp không?*
+**Say** · We use the Chinese-to-Vietnamese portion of VLSP 2022 from ViBidirectionMT-Eval. Each record pairs a Chinese source with a Vietnamese reference. We keep the official train, development, and test splits, and assign a stable ID to each sentence so that we can match outputs across systems. The development set is where we set the prompts and thresholds. The held-out test set is where we compare systems. The training split is available for optional fine-tuning. The references help us score translation quality, while the hallucination judge checks each generated translation directly against its source.
 
-**Nói và chuyển:** “Thiết kế chính chạy bằng suy luận, phù hợp với 2× T4 và khoảng 2–3 tuần. Muốn so sánh công bằng, trước hết phải chọn cùng nguồn dữ liệu cho các cấu hình.”
+### Slide 07. What does the judge label?
 
-## Phần III. Từ VLSP đến bản dịch đã sửa
+**On screen** · Follow the arrow from the judge’s input to its verdict.
 
-### Slide 06. VLSP 2022 cho nhóm những gì?
+**Say** · The judge receives a Chinese source and one Vietnamese output. In our meeting example, it should mark the output as a hallucination, identify “vì mưa lớn” as the unsupported span, and explain that the source gives no cause for the delay. We ask for a structured response so we can check the label and keep the reason for analysis. The available labels are hallucination, no hallucination, and uncertain. The label summarizes the sentence, while the span and reason help us see whether the judge caught the detail we care about.
 
-**Trên slide:** ViBidirectionMT-Eval, phần Trung–Việt của VLSP 2022. Chiếu cấu trúc `ID | câu nguồn Trung | bản tham chiếu Việt` bằng một mẫu minh họa. Bảng nhỏ ghi **300.348 train**, **1.000 dev**, **1.000 test**. [4]
+### Slide 08. Which translations get revised?
 
-**Nói và chuyển:** “Nhóm dùng dev để chốt ngưỡng và prompt, dùng test để so sánh đầu ra. Train dành cho mở rộng nếu tinh chỉnh. Bản dịch tham chiếu giúp đo chất lượng dịch. Để đo hallucination, nhóm còn cần sinh bản dịch máy rồi chấm chính những bản dịch đó.”
+**On screen** · Trace the pipeline through both branches.
 
-### Slide 07. Tập đánh giá được tạo bằng LLM-as-a-judge
+**Say** · We start with Qwen2.5-3B-Instruct and generate one Vietnamese draft for each Chinese sentence. LaBSE then compares the draft with its source. A sentence below the cutoff is eligible for revision. A sentence that clears the cutoff keeps the draft across all four systems. During evaluation, the LLM judge also sees retained drafts for the selected test IDs. That matters because a clean-looking batch of revisions could still leave many hallucinations untouched. Including retained drafts gives us a way to measure missed errors in the final outputs.
 
-**Trên slide:** Sơ đồ **câu nguồn + một bản dịch máy → LLM giám khảo → nhãn + đoạn nghi lỗi + lý do**. Ví dụ: `hallucination` · “vì mưa lớn” · câu nguồn không nêu nguyên nhân. [1], [5]
+### Slide 09. How the LaBSE filter works
 
-**Nói:** “Giám khảo đọc câu Trung và từng bản dịch Việt riêng lẻ. Các bản dịch được chấm bằng cùng prompt, cùng tiêu chí và ẩn tên cấu hình. Nhóm chốt prompt trên dev và ưu tiên checkpoint giám khảo khác với mô hình dịch. Hai người đọc Trung–Việt chấm độc lập 30–50 bản dịch để kiểm tra nhãn của LLM.”
+**On screen** · Distinguish the development cutoff from the judge’s label.
 
-**Chuyển:** “Đó là bước chấm để đánh giá. Trong pipeline, LaBSE đảm nhiệm một việc khác: chọn câu nào cần dịch lại.”
+**Say** · LaBSE represents the Chinese source and the Vietnamese draft as vectors in the same space. We calculate their cosine similarity and flag the draft if its score falls below a cutoff selected on development data. We freeze that cutoff before test. This gives us a practical way to decide where to spend a second model call. Its limitation is visible in the example. A sentence can agree with the source on the meeting and the date while adding one unsupported reason. The overlap can keep the similarity high enough for the draft to pass.
 
-### Slide 08. Pipeline xử lý một câu như thế nào?
+### Slide 10. Check the source, then rewrite
 
-**Trên slide:** Sơ đồ **câu Trung → mô hình dịch → bản dịch gốc → LaBSE chấm độ gần nghĩa → giữ nguyên hoặc dịch lại → bản dịch cuối**. Tô màu hai điểm **gắn cờ** và **thay bản dịch**. Đặt LLM giám khảo ở ngoài luồng dịch, nhận đầu ra để đánh giá. [1], [6]
+**On screen** · Walk through the draft, the claim check, and the corrected Vietnamese sentence.
 
-**Nói:** “LaBSE biểu diễn hai câu trong cùng không gian vector. Nếu cosine thấp hơn ngưỡng đã chốt trên dev, câu được chọn để sửa. Cosine đo tương đồng toàn câu nên vẫn có thể bỏ sót một chi tiết tự thêm. Hallucination giảm khi lượt sửa tạo được bản dịch tốt hơn và thay bản dịch cũ.”
+**Say** · For a flagged sentence, the source-guided prompt gives the model the Chinese sentence and its first Vietnamese draft. It asks the model to check details such as people, places, numbers, dates, and causes, identify anything unsupported, and then rewrite the translation. Here, the check should find that Friday is supported and heavy rain is unsupported. The revised sentence keeps Friday and drops the cause. We save the model’s short explanation for error analysis and give the judge only the final translation and the original source. This example illustrates the intended behavior.
 
-**Chuyển:** “Vậy mô hình được yêu cầu làm gì khác ở lượt sửa?”
+### Slide 11. Four systems, one baseline
 
-### Slide 09. Phương pháp sửa có đối chiếu nguồn
+**On screen** · Point to C0 and C together when explaining the control.
 
-**Trên slide:** Ba ô nối tiếp **đọc bản dịch cũ → kiểm tra chi tiết trong câu nguồn → viết lại**. Dùng lại đúng ví dụ slide 02.
+**Say** · System A keeps the first draft for every sentence. B retranslates flagged sentences from the original Chinese. C zero sees the source and the draft, then rewrites it directly. C sees those same inputs and checks the draft’s claims before rewriting. B, C zero, and C share the same flagged IDs and each gets one generation per flagged sentence. If a revision fails to produce a usable translation, we keep the original and record the failure. Comparing C with B tests the full strategy. Comparing C with C zero shows what the explicit checking step adds to direct revision.
 
-1. Bản dịch cũ nói “vì mưa lớn”.
-2. Đối chiếu cho thấy nguồn chỉ nêu thời điểm hoãn.
-3. Bản dịch sửa là “Cuộc họp được hoãn đến thứ Sáu.”
+## Evaluation and roadmap
 
-**Nói và chuyển:** “Prompt yêu cầu chú ý người, địa điểm, số liệu, thời gian và nguyên nhân. Đây là ví dụ minh họa cơ chế sửa. Để biết bước đối chiếu có tạo khác biệt trên dữ liệu thật, nhóm so sánh với hai cách khác là dịch lại thông thường và sửa trực tiếp.” [2]
+### Slide 12. Keep the judge consistent
 
-## Phần IV. Từ phương pháp đến bằng chứng
+**On screen** · Show the shared judging protocol and the human cross-check.
 
-### Slide 10. Bốn cấu hình thực nghiệm A/B/C0/C
+**Say** · We choose the judge, prompt, and rubric on development data and prefer a different checkpoint from the translator. We hide system names and flag status. Two Chinese–Vietnamese readers independently cross-check a sample of 30 to 50 translations, resolve disagreements, and compare their agreed labels with the judge’s. We aim to judge all one thousand test sentences. If the pilot shows that judging exceeds the budget, we select the same 200 to 300 random test IDs for all systems, independently of LaBSE scores. We report uncertain cases and compare IDs with valid judgments across all four systems.
 
-**Trên slide:**
+### Slide 13. Fewer errors, faithful translations?
 
-| Cấu hình | Xử lý đầu ra |
-| --- | --- |
-| **A. Dịch gốc** | Trả bản dịch ban đầu cho mọi câu. Đây là baseline. |
-| **B. Dịch lại thường** | Với câu bị gắn cờ, dịch lại từ câu Trung gốc. |
-| **C0. Sửa trực tiếp** | Với câu bị gắn cờ, dùng câu Trung và bản dịch cũ để viết lại ngay. |
-| **C. Dịch lại có đối chiếu** | Với cùng các câu bị gắn cờ, đối chiếu từng chi tiết của bản dịch cũ với câu Trung rồi viết lại. |
+**On screen** · Contrast the judging sample with the full test set used for translation-quality metrics.
 
-**Nói:** “Cả bốn cấu hình xuất phát từ cùng bản dịch gốc. B, C0 và C dùng cùng mô hình và một lượt sinh lại cho mỗi câu gắn cờ. So sánh C với C0 để đo đóng góp của bước đối chiếu, với B để đánh giá cả chiến lược và với A để xem tác động trên đầu ra toàn hệ thống.”
+**Say** · For each system, the hallucination rate is the number of outputs labeled as hallucinations divided by the number of test IDs with valid judgments across all four systems. We also count successful repairs and newly introduced hallucinations. For overall translation quality, chrF plus plus measures overlap with the Vietnamese reference at the character and word level. COMET adds a measure of semantic quality. We compute both on all one thousand test sentences, even if we use the smaller judging sample. Together, these measures let us check whether a lower hallucination rate comes with a loss in translation quality.
 
-**Chuyển:** “Bây giờ cần tiêu chí để biết bản dịch đã cải thiện, vì một lượt sửa cũng có thể tạo lỗi mới.”
+### Slide 14. What would count as a win?
 
-### Slide 11. Nhóm đo điều gì trên test?
+**On screen** · Point first to C versus B and C0, then to C versus A.
 
-**Trên slide:** Hai nhóm chỉ số, kèm mẫu số.
+**Say** · We would look for a lower hallucination rate in C than in both retranslation and direct revision. We also compare C with the original draft to see whether the improvement carries through to the final output. A promising result would combine fewer hallucinations with stable chrF plus plus and COMET scores and few newly introduced errors. We will report the counts behind the rates. If only a handful of drafts contain errors, a large percentage change can come from a few sentences. The numbers and the examples together will tell us how much confidence to place in the comparison.
 
-| Câu hỏi | Chỉ số |
-| --- | --- |
-| Lỗi giảm bao nhiêu? | **Hallucination Rate theo LLM-as-a-judge** = số bản dịch bị gắn nhãn lỗi / số câu có kết quả chấm hợp lệ chung. Kèm số câu **có lỗi → hết lỗi** và **không lỗi → phát sinh lỗi**. |
-| Chất lượng dịch chung thay đổi thế nào? | **chrF++** đo độ khớp bề mặt với bản tham chiếu và **COMET** đo chất lượng ngữ nghĩa trên toàn bộ 1.000 câu test. [7], [8] |
+### Slide 15. Examine the individual cases
 
-**Nói:** “Ưu tiên dùng LLM chấm cả 1.000 câu. Nếu pilot cho thấy vượt ngân sách, nhóm chốt trước một mẫu ngẫu nhiên 200–300 ID, giữ cùng mẫu cho A/B/C0/C và báo số ca giám khảo chưa kết luận được. chrF++ và COMET vẫn chạy trên toàn bộ test. MCC chỉ dùng nếu nhóm phân tích riêng mức độ khớp giữa cờ LaBSE và nhãn giám khảo.”
+**On screen** · Move through the four examples the team will look for.
 
-**Chuyển:** “Điểm số cho thấy mức thay đổi. Xem từng ca cho biết phương pháp sửa được gì và gây thêm lỗi ở đâu.”
+**Say** · We plan to examine four kinds of cases. First, a hallucination that C fixes and both alternatives leave in. Second, an error that survives every revision. Third, a faulty draft that LaBSE fails to flag. Fourth, a faithful draft that revision makes worse. For each case, we will inspect the Chinese source, all four Vietnamese outputs, the flagged span, and the judge’s reasoning. These cases help explain where an error entered the pipeline. If a revised sentence loses a date or changes a number, the examples will make that loss visible alongside the scores.
 
-### Slide 12. Nhóm sẽ đọc các ca lỗi như thế nào?
+### Slide 16. A two-to-three-week plan
 
-**Trên slide:** Bốn ô **C sửa được lỗi mà B và C0 giữ lại**, **cả ba nhánh sửa đều thất bại**, **LaBSE bỏ sót**, **dịch lại làm hỏng câu vốn đúng**. Chuẩn bị mẫu bảng gồm câu nguồn, A/B/C0/C, đoạn nghi lỗi và lý do giám khảo đưa ra.
+**On screen** · Walk through the three milestones from left to right.
 
-**Nói:** “Nếu HR giảm mà mất thêm chi tiết nguồn hoặc chrF++ hay COMET giảm, nhóm phải giải thích đánh đổi đó. Các ví dụ trên slide là minh họa cách đọc. Số liệu thực nghiệm sẽ điền sau khi chạy test.”
+**Say** · In week one, we verify the VLSP splits, measure runtime and GPU memory on Kaggle, and pilot on 50 to 100 development sentences. We tune the LaBSE cutoff, test the judging rubric, and finalize the three revision prompts. If the pilot hallucination rate is below five percent, we add a second translation model or a separately defined set of long or noisy sentences before locking the test settings.
 
-**Chuyển:** “Phần còn lại là chạy thử, khóa thiết lập và đủ thời gian chấm đầu ra.”
+In week two, we run all four systems, judge their outputs, cross-check a sample, and report hallucination rate, chrF plus plus, COMET, and representative errors.
 
-## Phần V. Kế hoạch và kết luận
+If week three is available, we can judge more outputs or try a second judge. With the main results and enough training data in hand, we can pilot LoRA-SFT. Preference tuning with CPO is a further extension if time allows for a matched comparison.
 
-### Slide 13. Kế hoạch 2–3 tuần trên Kaggle 2× T4
+### Slide 17. Can we remove the error and keep the meaning?
 
-**Trên slide:** Timeline với đầu ra của từng tuần.
+**On screen** · Return to the corrected meeting sentence.
 
-- **Tuần 1:** Mở dữ liệu VLSP, thử 50–100 câu dev, đo tốc độ và VRAM, thử rubric giám khảo, khóa prompt và ngưỡng. Nếu HR trên pilot dưới 5%, bổ sung mô hình dịch hoặc tập câu dài/nhiễu trước khi khóa test.
-- **Tuần 2:** Chạy A/B/C0/C trên test. Chấm bằng LLM, kiểm tra mẫu nhãn và tổng hợp HR, chrF++ và COMET, viết phân tích lỗi.
-- **Tuần 3 nếu có:** Tăng số câu được chấm hoặc kiểm tra độ nhạy với LLM giám khảo thứ hai. LoRA-SFT/CPO là hướng mở rộng nếu đã có đủ cặp từ train và đủ thời gian chạy đối chứng. [2]
+**Say** · Let’s return to the meeting. The corrected Vietnamese sentence still says that it was postponed until Friday. The invented cause is gone. This is the behavior we want to test across many sentences. The four systems give us a way to ask whether the explicit check improves on ordinary retranslation and direct rewriting, and the evaluation will show whether that improvement comes at a cost to translation quality. The sentence on screen is an illustration. The held-out experiment will tell us how often the method can produce this kind of repair.
 
-**Nói và chuyển:** “Mốc hoàn thành là bảng so sánh A/B/C0/C, tập có nhãn tự động và ví dụ cho từng kiểu lỗi. Quay lại câu họp bị hoãn để chốt điều nhóm muốn kiểm chứng.”
+### Slide 18. References
 
-### Slide 14. Trở lại ví dụ mở đầu
+**On screen** · Leave the references visible for questions.
 
-**Trên slide:** Đặt **“vì mưa lớn”** trong bản dịch cũ cạnh bản dịch đã bỏ chi tiết này. Bên dưới là câu hỏi: *Trên cùng những câu bị gắn cờ, cách đối chiếu nguồn có sửa được nhiều lỗi hơn mà vẫn giữ chất lượng dịch không?*
-
-**Nói:** “Một ví dụ cho thấy lỗi và cách sửa. Đồ án sẽ kiểm tra hiệu quả của cách sửa đó trên cùng tập câu, bằng cùng một giám khảo cho cả bốn cấu hình.”
-
-### Slide 15. Tài liệu tham khảo
-
-1. [Benkirane và cộng sự, 2024. Machine Translation Hallucination Detection for Low and High Resource Languages using Large Language Models.](machine-translation-hallucination-detection.pdf)
-2. [Tang, Chatterjee và Garg, 2025. Mitigating Hallucinated Translations in Large Language Models with Hallucination-focused Preference Optimization.](mitigating-hallucinated-translation-in-llms.pdf)
-3. [Sennrich, Vamvas và Mohammadshahi, 2024. Mitigating Hallucinations and Off-target Machine Translation with Source-Contrastive and Language-Contrastive Decoding.](2024.eacl-short.4.pdf)
-4. [VLSP 2022 / ViBidirectionMT-Eval, dataset card.](https://huggingface.co/datasets/VLSP2023-MT/ViBidirectionMT-Eval)
-5. [Chatterjee và cộng sự, 2026. HAT: Hallucination Annotation for Translation.](https://aclanthology.org/2026.acl-long.721/)
-6. [Feng và cộng sự, 2022. Language-agnostic BERT Sentence Embedding.](https://aclanthology.org/2022.acl-long.62/)
-7. [Popović, 2017. chrF++: words helping character n-grams.](https://aclanthology.org/W17-4770/)
-8. [Rei và cộng sự, 2022. COMET-22.](https://aclanthology.org/2022.wmt-1.52/)
-
-Ghi nguồn trực tiếp trên slide có hình, bảng hoặc số liệu lấy từ paper. Nếu cần rút thời lượng, nói gọn phần tổng quan ở slide 04 và kế hoạch ở slide 13. Dành phần lớn thời gian cho **slide 07–12**, nơi người nghe cần phân biệt bộ gắn cờ, bước sửa và giám khảo.
-
-[1]: https://aclanthology.org/2024.findings-emnlp.564/
-[2]: https://aclanthology.org/2025.naacl-long.175/
-[3]: https://aclanthology.org/2024.eacl-short.4/
-[4]: https://huggingface.co/datasets/VLSP2023-MT/ViBidirectionMT-Eval
-[5]: https://aclanthology.org/2026.acl-long.721/
-[6]: https://aclanthology.org/2022.acl-long.62/
-[7]: https://aclanthology.org/W17-4770/
-[8]: https://aclanthology.org/2022.wmt-1.52/
+**Say** · These are the sources behind the project. The first three papers cover detection, preference tuning, and decoding. The remaining references document the data, annotation approach, sentence embeddings, and translation metrics. Thank you. We’re happy to take questions.
