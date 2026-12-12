@@ -223,32 +223,41 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
     <section class="slide" id="slide-3">
       <div class="slide-head"><span class="kicker">Task definition &amp; scope</span><span class="section-tag">Problem formulation</span></div>
       <div class="slide-main">
-        <h2>What is sentence-level hallucination mitigation?</h2>
-        <svg class="diagram" viewBox="0 0 960 120">
+        <h2>What is hallucination in machine translation?</h2>
+        <svg class="diagram" viewBox="0 0 960 135">
           <defs><marker id="arr3" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0b46c4"/></marker></defs>
-          <rect x="10" y="18" width="240" height="82" rx="4" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
-          <text x="26" y="42" font-size="14" class="t-blue">Input: Modern Chinese</text>
-          <text x="26" y="72" font-size="18" class="t-han">会议推迟到周五。</text>
-          <line x1="260" y1="59" x2="345" y2="59" stroke="#0b46c4" stroke-width="2" marker-end="url(#arr3)"/>
-          <rect x="355" y="18" width="230" height="82" rx="4" fill="#f3f4f6" stroke="#111827" stroke-width="1.5"/>
-          <text x="470" y="53" text-anchor="middle" font-size="16" font-weight="700">MT + Mitigation</text>
-          <text x="470" y="76" text-anchor="middle" font-size="13" class="t-muted">Detect &amp; revise at inference</text>
-          <line x1="595" y1="59" x2="680" y2="59" stroke="#0b46c4" stroke-width="2" marker-end="url(#arr3)"/>
-          <rect x="690" y="18" width="260" height="82" rx="4" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
-          <text x="706" y="42" font-size="14" class="t-green">Output: Faithful Vietnamese</text>
-          <text x="706" y="72" font-size="16" font-weight="600">Cuộc họp hoãn đến thứ Sáu.</text>
+          <rect x="10" y="24" width="230" height="84" rx="4" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
+          <text x="24" y="48" font-size="14" class="t-blue">Input: Source sentence</text>
+          <text x="24" y="78" font-size="18" class="t-han">会议推迟到周五。</text>
+
+          <line x1="245" y1="66" x2="315" y2="66" stroke="#0b46c4" stroke-width="2" marker-end="url(#arr3)"/>
+
+          <rect x="320" y="24" width="235" height="84" rx="4" fill="#f3f4f6" stroke="#111827" stroke-width="1.5"/>
+          <text x="437" y="58" text-anchor="middle" font-size="16" font-weight="700">LLM Translator</text>
+          <text x="437" y="81" text-anchor="middle" font-size="13" class="t-muted">Goal: fluent &amp; faithful output</text>
+
+          <line x1="560" y1="48" x2="625" y2="33" stroke="#047857" stroke-width="1.8" marker-end="url(#arr3)"/>
+          <line x1="560" y1="84" x2="625" y2="99" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arr3)"/>
+
+          <rect x="630" y="4" width="320" height="56" rx="4" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+          <text x="644" y="24" font-size="13" class="t-green">Desired (Faithful Vietnamese)</text>
+          <text x="644" y="46" font-size="15" font-weight="600">Cuộc họp hoãn đến thứ Sáu.</text>
+
+          <rect x="630" y="72" width="320" height="56" rx="4" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+          <text x="644" y="92" font-size="13" class="t-red">Undesired (Hallucination)</text>
+          <text x="644" y="114" font-size="15" font-weight="600">…đến thứ Sáu <tspan class="t-red">vì mưa lớn</tspan>.</text>
         </svg>
         <table class="acad">
-          <thead><tr><th style="width:22%">Category</th><th>Operational definition (HalOmi / HAT)</th><th style="width:30%">Example (English gloss)</th></tr></thead>
+          <thead><tr><th style="width:22%">Category</th><th>How our project treats it</th><th style="width:32%">Example (Vietnamese output)</th></tr></thead>
           <tbody>
-            <tr class="hl"><td>Hallucination</td><td>Adds content unrelated to or unsupported by the source, or loops.</td><td>Postponed until Friday <span class="bad">because of rain</span>.</td></tr>
-            <tr><td>Omission</td><td>Drops valid source facts; tracked separately from hallucination.</td><td>The meeting was postponed. (drops Friday)</td></tr>
-            <tr><td>Faithful paraphrase</td><td>Preserves source meaning with different Vietnamese phrasing.</td><td><span class="good">Rescheduled for Friday.</span></td></tr>
+            <tr><td><strong>Hallucination</strong></td><td><strong>Target error:</strong> adds content unrelated to or unsupported by the source, or loops.</td><td lang="vi">Cuộc họp hoãn đến thứ Sáu <span class="bad">vì mưa lớn</span>.</td></tr>
+            <tr><td><strong>Omission</strong></td><td><strong>Tracked separately:</strong> drops valid source facts (so repair cannot cheat by deleting).</td><td lang="vi">Cuộc họp đã được hoãn. (bỏ “thứ Sáu”)</td></tr>
+            <tr><td><strong>Faithful paraphrase</strong></td><td><strong>Accepted:</strong> preserves source meaning with different Vietnamese phrasing.</td><td lang="vi"><span class="good">Cuộc họp được dời sang thứ Sáu.</span></td></tr>
           </tbody>
         </table>
-        <p class="small"><strong>Out of scope:</strong> multi-sentence document context, Vietnamese → Chinese direction, and purely stylistic edits.</p>
+        <p class="small"><strong>Project scope:</strong> While the mitigation problem is language-agnostic, our experiments evaluate sentence-level <strong>Modern Chinese → Vietnamese</strong> (document context, Vi → Zh, and purely stylistic edits are out of scope).</p>
       </div>
-      <footer class="slide-foot"><span>Definitions adapted from Benkirane et al. (2024), §2.2–2.3, Fig. 3 and Chatterjee et al. (2026), HAT.</span><span>3</span></footer>
+      <footer class="slide-foot"><span>Boundary informed by Benkirane et al. (2024), §2.2–2.3 and Chatterjee et al. (2026), HAT.</span><span>3</span></footer>
     </section>
 
     <!-- SLIDE 04: TAXONOMY TREE (LM02 Slide 4 style!) -->
@@ -304,7 +313,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
           <text x="230" y="285" font-size="12" class="t-muted">Sennrich et al. (2024) + Zh→Vi</text>
           <line x1="440" y1="270" x2="470" y2="270" stroke="#9ca3af" stroke-width="1.5"/>
           <text x="482" y="263" font-size="15" font-weight="700">Wrong language or Han leakage</text>
-          <text x="482" y="285" font-size="14" class="t-muted">Untranslated Han characters ([\u4e00-\u9fff]) left in Vietnamese</text>
+          <text x="482" y="285" font-size="14" class="t-muted">Untranslated Han characters copied into Vietnamese output</text>
           </g>
         </svg>
         <p class="takeaway">Both semantic fabrication and Han-character leakage must be checked when evaluating Zh → Vi LLM translations.</p>
@@ -361,81 +370,78 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
       <footer class="slide-foot"><span>Core literature map across the three reference papers.</span><span>5</span></footer>
     </section>
 
-    <!-- SLIDE 06: BENKIRANE ET AL. (2024) WITH REAL CHART FROM FIG. 15 -->
+    <!-- SLIDE 06 (NEW): DETECTION ARCHITECTURES (BENKIRANE ET AL., 2024) -->
     <section class="slide" id="slide-6">
       <div class="slide-head"><span class="kicker">1. Detection · Benkirane et al. (EMNLP 2024 Findings)</span><span class="section-tag">Approaches and Methods</span></div>
       <div class="slide-main">
-        <h2>How LLMs &amp; embeddings perform on Chinese (HalOmi)</h2>
-        <div class="cols-40-60">
-          <div>
-            <!-- Detection Pipeline SVG -->
-            <svg class="diagram" viewBox="0 0 360 220">
-              <defs><marker id="arr6" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0b46c4"/></marker></defs>
-              <rect x="10" y="10" width="330" height="48" rx="4" fill="#eef3fc" stroke="#0b46c4"/>
-              <text x="24" y="39" font-size="14" font-weight="700">HalOmi: 2,558 pairs · 16 directions</text>
-              <line x1="175" y1="58" x2="175" y2="82" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
-              <rect x="10" y="88" width="155" height="58" rx="4" fill="#f3f4f6" stroke="#9ca3af"/>
-              <text x="87" y="112" text-anchor="middle" font-size="13" font-weight="700">8 Zero-shot LLMs</text>
-              <text x="87" y="132" text-anchor="middle" font-size="11" class="t-muted">temp=0, max 15 tok</text>
-              <rect x="185" y="88" width="155" height="58" rx="4" fill="#f3f4f6" stroke="#9ca3af"/>
-              <text x="262" y="112" text-anchor="middle" font-size="13" font-weight="700">4 Embeddings</text>
-              <text x="262" y="132" text-anchor="middle" font-size="11" class="t-muted">SONAR, GPT, Cohere, Mistral</text>
-              <line x1="87" y1="146" x2="87" y2="168" stroke="#0b46c4" stroke-width="1.5"/>
-              <line x1="262" y1="146" x2="262" y2="168" stroke="#0b46c4" stroke-width="1.5"/>
-              <line x1="87" y1="168" x2="262" y2="168" stroke="#0b46c4" stroke-width="1.5"/>
-              <line x1="175" y1="168" x2="175" y2="184" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
-              <text x="175" y="205" text-anchor="middle" font-size="13" font-weight="700">Binary MCC (tuned on DE↔EN, n=301)</text>
-            </svg>
-            <p class="small" style="margin-top:.6cqw"><strong>Caveat (§2.3 fn. 2):</strong> <code>Llama3-8B</code> was excluded due to poor task understanding. HRLs are 79–94% clean.</p>
-          </div>
-          <div data-step="1">
-            <!-- Real Data Bar Chart from Figure 15 (EN->ZH and ZH->EN MCC) -->
-            <svg class="diagram" viewBox="0 0 500 260">
-              <text x="10" y="18" font-size="14" font-weight="700">Chinese Binary Detection MCC (Figure 15)</text>
-              <!-- Legend -->
-              <rect x="295" y="7" width="12" height="12" fill="#0b46c4"/>
-              <text x="312" y="18" font-size="12">EN → ZH</text>
-              <rect x="385" y="7" width="12" height="12" fill="#93c5fd"/>
-              <text x="402" y="18" font-size="12">ZH → EN</text>
+        <h2>Three detection architectures compared on HalOmi</h2>
+        <svg class="diagram" viewBox="0 0 960 250">
+          <defs><marker id="arr6a" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0b46c4"/></marker></defs>
+          <!-- Shared Input -->
+          <rect x="10" y="78" width="170" height="92" rx="5" fill="#f9fafb" stroke="#9ca3af"/>
+          <text x="95" y="106" text-anchor="middle" font-size="14" font-weight="700">Input pair</text>
+          <text x="95" y="129" text-anchor="middle" font-size="12" class="t-muted">Source (X) +</text>
+          <text x="95" y="147" text-anchor="middle" font-size="12" class="t-muted">Translation (Y)</text>
 
-              <!-- Axis -->
-              <line x1="130" y1="35" x2="130" y2="225" stroke="#9ca3af" stroke-width="1.2"/>
-              <line x1="130" y1="225" x2="470" y2="225" stroke="#9ca3af" stroke-width="1.2"/>
-              <text x="130" y="242" text-anchor="middle" font-size="11" class="t-muted">0.0</text>
-              <text x="290" y="242" text-anchor="middle" font-size="11" class="t-muted">0.4</text>
-              <text x="450" y="242" text-anchor="middle" font-size="11" class="t-muted">0.8</text>
-              <line x1="290" y1="35" x2="290" y2="225" stroke="#e5e7eb" stroke-dasharray="3,3"/>
-              <line x1="450" y1="35" x2="450" y2="225" stroke="#e5e7eb" stroke-dasharray="3,3"/>
+          <line x1="180" y1="124" x2="225" y2="124" stroke="#9ca3af" stroke-width="1.6"/>
+          <line x1="225" y1="42" x2="225" y2="206" stroke="#9ca3af" stroke-width="1.6"/>
 
-              <!-- Row 1: Llama3-70B (0.78 / 0.51) -->
-              <text x="122" y="60" text-anchor="end" font-size="13" font-weight="700">Llama3-70B</text>
-              <rect x="130" y="42" width="312" height="14" fill="#0b46c4"/><text x="448" y="54" font-size="12" class="t-blue">0.78</text>
-              <rect x="130" y="58" width="204" height="14" fill="#93c5fd"/><text x="340" y="70" font-size="12">0.51</text>
+          <!-- Track 1: BLASER-QE (SOTA) -->
+          <g data-step="1">
+          <line x1="225" y1="42" x2="260" y2="42" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6a)"/>
+          <rect x="265" y="12" width="445" height="60" rx="5" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.3"/>
+          <text x="282" y="36" font-size="14" font-weight="700">1. Reference-free QE SOTA (BLASER 2.0-QE)</text>
+          <text x="282" y="56" font-size="12" class="t-muted">Scores (X, Y) on a continuous quality scale without a reference</text>
+          <line x1="710" y1="42" x2="755" y2="42" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6a)"/>
+          <rect x="760" y="18" width="185" height="48" rx="4" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="852" y="47" text-anchor="middle" font-size="13" font-weight="700">Quality score → 0 / 1</text>
+          </g>
 
-              <!-- Row 2: GPT text-emb-3-large (0.78 / 0.60) -->
-              <text x="122" y="106" text-anchor="end" font-size="13" font-weight="700">GPT emb-3-L</text>
-              <rect x="130" y="88" width="312" height="14" fill="#0b46c4"/><text x="448" y="100" font-size="12" class="t-blue">0.78</text>
-              <rect x="130" y="104" width="240" height="14" fill="#93c5fd"/><text x="376" y="116" font-size="12">0.60</text>
+          <!-- Track 2: Cross-lingual Embeddings -->
+          <g data-step="2">
+          <line x1="225" y1="124" x2="260" y2="124" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6a)"/>
+          <rect x="265" y="94" width="445" height="60" rx="5" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
+          <text x="282" y="118" font-size="14" class="t-blue">2. Cross-lingual Embeddings (4 models)</text>
+          <text x="282" y="138" font-size="12">Encode X &amp; Y separately (SONAR, GPT-3-L, Cohere, Mistral) → cos(X, Y)</text>
+          <line x1="710" y1="124" x2="755" y2="124" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6a)"/>
+          <rect x="760" y="100" width="185" height="48" rx="4" fill="#eef3fc" stroke="#0b46c4"/>
+          <text x="852" y="129" text-anchor="middle" font-size="13" class="t-blue">cos &lt; τ (DE↔EN) → 1</text>
+          </g>
 
-              <!-- Row 3: SONAR (ZH->EN 0.65; EN->ZH n/a in clear Fig 15) -->
-              <text x="122" y="152" text-anchor="end" font-size="13" font-weight="700">SONAR emb</text>
-              <rect x="130" y="134" width="260" height="14" fill="#93c5fd"/><text x="396" y="146" font-size="12" class="t-blue">0.65 (ZH→EN best)</text>
-              <text x="135" y="162" font-size="11" class="t-muted">Strongest ZH→EN detector overall</text>
-
-              <!-- Row 4: BLASER-QE (0.31 / 0.45) -->
-              <text x="122" y="198" text-anchor="end" font-size="13">BLASER-QE</text>
-              <rect x="130" y="180" width="124" height="14" fill="#9ca3af"/><text x="260" y="192" font-size="12" class="t-muted">0.31</text>
-              <rect x="130" y="196" width="180" height="14" fill="#d1d5db"/><text x="316" y="208" font-size="12" class="t-muted">0.45</text>
-            </svg>
-          </div>
-        </div>
-        <p class="takeaway">Multilingual embeddings and large LLMs beat BLASER-QE on Chinese, but detection alone leaves errors unfixed.</p>
+          <!-- Track 3: Zero-shot LLMs -->
+          <g data-step="3">
+          <line x1="225" y1="206" x2="260" y2="206" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6a)"/>
+          <rect x="265" y="176" width="445" height="60" rx="5" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
+          <text x="282" y="200" font-size="14" class="t-blue">3. Zero-shot LLMs (8 models, temp=0, max 15 tok)</text>
+          <text x="282" y="220" font-size="12">Direct binary prompt (GPT-4/4o, Claude, Llama3-70B; 8B excluded)</text>
+          <line x1="710" y1="206" x2="755" y2="206" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6a)"/>
+          <rect x="760" y="182" width="185" height="48" rx="4" fill="#eef3fc" stroke="#0b46c4"/>
+          <text x="852" y="211" text-anchor="middle" font-size="13" class="t-blue">Binary verdict (0 / 1)</text>
+          </g>
+        </svg>
+        <p class="takeaway">Embeddings tune one threshold on DE↔EN (n=301), whereas LLMs require &gt;8B scale.</p>
       </div>
-      <footer class="slide-foot"><span>Benkirane et al. (2024), §2.1–2.4, §3, Fig. 15, Limitations.</span><span>6</span></footer>
+      <footer class="slide-foot"><span>Benkirane et al. (2024), §2.1–2.4, §2.3 fn. 2, Fig. 3.</span><span>6</span></footer>
+    </section>
+
+    <!-- SLIDE 07: BENKIRANE ET AL. (2024) RESULTS -->
+    <section class="slide" id="slide-7">
+      <div class="slide-head"><span class="kicker">1. Detection · Benkirane et al. (EMNLP 2024 Findings)</span><span class="section-tag">Approaches and Methods</span></div>
+      <div class="slide-main">
+        <h2>Detection across High- &amp; Low-Resource pairs (HalOmi)</h2>
+        <figure style="border:1px solid var(--line);padding:.4cqw;background:#fff">
+          <img src="fig2-benkirane2024.png" alt="Figure 2 from Benkirane et al. (2024): MCC across HRL and LRL groups for 13 methods" style="width:100%;height:auto;display:block;max-height:22cqw;object-fit:contain">
+        </figure>
+        <div class="clean-rows" data-step="1">
+          <div><span class="label">High-Resource (8 dirs)</span><span><code>Llama3-70B</code> averages <strong>0.63 MCC</strong> vs. <code>BLASER-QE</code> 0.46. On <strong>Chinese</strong> (Fig. 15): <code>EN→ZH</code> <strong>0.78</strong> (<code>Llama3-70B</code> &amp; <code>GPT emb</code>) vs. 0.31; <code>ZH→EN</code> <strong>0.65</strong> (<code>SONAR</code>).</span></div>
+          <div><span class="label">Low-Resource (8 dirs)</span><span>All detectors drop below 0.35. <code>Claude Sonnet</code> leads LLMs (+0.03 MCC); on non-English <code>ES↔YO</code>, <code>Opus</code> scores <strong>0.28</strong> vs. <code>BLASER-QE</code> 0.11.</span></div>
+        </div>
+      </div>
+      <footer class="slide-foot"><span>Benkirane et al. (2024), §2.1–2.4, §3, Fig. 2, Fig. 15, Limitations.</span><span>7</span></footer>
     </section>
 
     <!-- SLIDE 07: SENNRICH ET AL. (2024) WITH ARCHITECTURE SVG + REAL CHART -->
-    <section class="slide" id="slide-7">
+    <section class="slide" id="slide-8">
       <div class="slide-head"><span class="kicker">2. Decoding-time · Sennrich et al. (EACL 2024)</span><span class="section-tag">Approaches and Methods</span></div>
       <div class="slide-main">
         <h2>Source- &amp; Language-Contrastive Decoding</h2>
@@ -472,35 +478,45 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
             <p class="small" style="margin-top:.6cqw"><strong>Trade-off (Table 1 &amp; §8):</strong> On high-resource pairs, M2M-100 drops <strong>61.3 → 60.7 chrF2</strong>. LLM test (§5) only checked language-contrastive on Llama-2 En→De/Fr.</p>
           </div>
           <div data-step="1">
-            <!-- Real Bar Chart from Tables 3 & 4 -->
-            <svg class="diagram" viewBox="0 0 380 230">
-              <text x="5" y="16" font-size="13" font-weight="700">M2M-100 Defect Rates across 57 dirs (Tables 3–4)</text>
-              <rect x="10" y="28" width="10" height="10" fill="#9ca3af"/><text x="25" y="37" font-size="11">Baseline</text>
-              <rect x="95" y="28" width="10" height="10" fill="#60a5fa"/><text x="110" y="37" font-size="11">C_src</text>
-              <rect x="165" y="28" width="10" height="10" fill="#0b46c4"/><text x="180" y="37" font-size="11">C_src+lang</text>
+            <!-- Real Bar Chart from Tables 1 & 3 (Low-resource vs HLMT vs High-res) -->
+            <svg class="diagram" viewBox="0 0 380 235">
+              <text x="5" y="16" font-size="12.5" font-weight="700">M2M-100 chrF2 &lt; 10 by Resource Group (Table 3)</text>
+              <rect x="10" y="27" width="10" height="10" fill="#9ca3af"/><text x="24" y="36" font-size="11">Baseline</text>
+              <rect x="95" y="27" width="10" height="10" fill="#0b46c4"/><text x="109" y="36" font-size="11">C_src+lang</text>
 
-              <line x1="40" y1="185" x2="360" y2="185" stroke="#9ca3af"/>
-              <!-- Group 1: chrF2 < 10: 7.3%, 2.4%, 1.2% -->
-              <rect x="65" y="75" width="32" height="110" fill="#9ca3af"/><text x="81" y="70" text-anchor="middle" font-size="11">7.3%</text>
-              <rect x="101" y="149" width="32" height="36" fill="#60a5fa"/><text x="117" y="144" text-anchor="middle" font-size="11">2.4%</text>
-              <rect x="137" y="167" width="32" height="18" fill="#0b46c4"/><text x="153" y="162" text-anchor="middle" font-size="11" class="t-blue">1.2%</text>
-              <text x="117" y="203" text-anchor="middle" font-size="12" font-weight="700">chrF2 &lt; 10 (−83%)</text>
+              <line x1="35" y1="175" x2="365" y2="175" stroke="#9ca3af"/>
+              <!-- Group 1: X-branch (LRL 29 dirs): 13.0% -> 2.0% -->
+              <rect x="52" y="55" width="28" height="120" fill="#9ca3af"/><text x="66" y="50" text-anchor="middle" font-size="10.5">13.0%</text>
+              <rect x="84" y="156" width="28" height="19" fill="#0b46c4"/><text x="98" y="151" text-anchor="middle" font-size="10.5" class="t-blue">2.0%</text>
+              <text x="80" y="191" text-anchor="middle" font-size="11" font-weight="700">LRL (X-br)</text>
+              <text x="80" y="205" text-anchor="middle" font-size="10" class="t-green">+3.3 chrF2</text>
 
-              <!-- Group 2: TNG oscillatory: 9.3%, 2.0%, 0.7% -->
-              <rect x="220" y="45" width="32" height="140" fill="#9ca3af"/><text x="236" y="40" text-anchor="middle" font-size="11">9.3%</text>
-              <rect x="256" y="155" width="32" height="30" fill="#60a5fa"/><text x="272" y="150" text-anchor="middle" font-size="11">2.0%</text>
-              <rect x="292" y="174" width="32" height="11" fill="#0b46c4"/><text x="308" y="169" text-anchor="middle" font-size="11" class="t-blue">0.7%</text>
-              <text x="272" y="203" text-anchor="middle" font-size="12" font-weight="700">Oscillatory TNG (−92%)</text>
+              <!-- Group 2: HLMT (25 dirs): 2.1% -> 0.5% -->
+              <rect x="148" y="155" width="28" height="20" fill="#9ca3af"/><text x="162" y="150" text-anchor="middle" font-size="10.5">2.1%</text>
+              <rect x="180" y="170" width="28" height="5" fill="#0b46c4"/><text x="194" y="165" text-anchor="middle" font-size="10.5" class="t-blue">0.5%</text>
+              <text x="176" y="191" text-anchor="middle" font-size="11" font-weight="700">HLMT (25)</text>
+              <text x="176" y="205" text-anchor="middle" font-size="10" class="t-green">+0.4 chrF2</text>
+
+              <!-- Group 3: High-res (4 dirs): 0.0% -> 0.0% (chrF2 61.3 -> 60.7) -->
+              <text x="266" y="168" text-anchor="middle" font-size="10.5" class="t-muted">0.0% → 0.0%</text>
+              <text x="266" y="191" text-anchor="middle" font-size="11" font-weight="700">High-res (4)</text>
+              <text x="266" y="205" text-anchor="middle" font-size="10" class="t-red">−0.6 chrF2</text>
+
+              <!-- Group 4: All 57 dirs: 7.3% -> 1.2% -->
+              <rect x="315" y="108" width="20" height="67" fill="#9ca3af"/><text x="325" y="103" text-anchor="middle" font-size="10">7.3%</text>
+              <rect x="338" y="164" width="20" height="11" fill="#0b46c4"/><text x="348" y="159" text-anchor="middle" font-size="10" class="t-blue">1.2%</text>
+              <text x="336" y="191" text-anchor="middle" font-size="11" font-weight="700">All (57)</text>
+              <text x="336" y="205" text-anchor="middle" font-size="10" class="t-muted">TNG −92%</text>
             </svg>
           </div>
         </div>
         <p class="takeaway">Contrastive decoding needs no retraining, but running parallel passes on all inputs adds latency and hurts clean translations.</p>
       </div>
-      <footer class="slide-foot"><span>Sennrich et al. (2024), §2 (Eq. 1–2), Fig. 1, Tables 1, 3, 4, §5, §8.</span><span>7</span></footer>
+      <footer class="slide-foot"><span>Sennrich et al. (2024), §2 (Eq. 1–2), Fig. 1, Tables 1, 3, 4, §5, §8.</span><span>8</span></footer>
     </section>
 
     <!-- SLIDE 08: TANG ET AL. (2025) WITH PIPELINE SVG + REAL RESULTS TABLE/CHART -->
-    <section class="slide" id="slide-8">
+    <section class="slide" id="slide-9">
       <div class="slide-head"><span class="kicker">3. Training-time · Tang et al. (NAACL 2025)</span><span class="section-tag">Approaches and Methods</span></div>
       <div class="slide-main">
         <h2>Hallucination-focused Preference Optimization (CPO)</h2>
@@ -542,11 +558,11 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         </table>
         <p class="takeaway">CPO cuts hallucinations by 96% at zero test latency, while Table 3 proves LaBSE-guided repair works directly at inference.</p>
       </div>
-      <footer class="slide-foot"><span>Tang et al. (2025), §2–3, Tables 3, 4, 6, App. B, Limitations.</span><span>8</span></footer>
+      <footer class="slide-foot"><span>Tang et al. (2025), §2–3, Tables 3, 4, 6, App. B, Limitations.</span><span>9</span></footer>
     </section>
 
     <!-- SLIDE 09: ANNOTATION & BENCHMARKS -->
-    <section class="slide" id="slide-9">
+    <section class="slide" id="slide-10">
       <div class="slide-head"><span class="kicker">4. Annotation &amp; evaluation</span><span class="section-tag">Approaches and Methods</span></div>
       <div class="slide-main">
         <h2>Why span-level rationale beats bare binary labels</h2>
@@ -564,11 +580,11 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         </div>
         <p class="takeaway">Requiring our LLM judge to return label + unsupported span + reason makes automated judgments auditable by human readers.</p>
       </div>
-      <footer class="slide-foot"><span>Chatterjee et al. (2026), HAT; Benkirane et al. (2024), §2.3 fn. 2, Limitations.</span><span>9</span></footer>
+      <footer class="slide-foot"><span>Chatterjee et al. (2026), HAT; Benkirane et al. (2024), §2.3 fn. 2, Limitations.</span><span>10</span></footer>
     </section>
 
     <!-- SLIDE 10: SYNTHESIS & RESEARCH GAP -->
-    <section class="slide" id="slide-10">
+    <section class="slide" id="slide-11">
       <div class="slide-head"><span class="kicker">Synthesis</span><span class="section-tag">Research gap</span></div>
       <div class="slide-main">
         <h2>Comparing approaches and locating our gap</h2>
@@ -578,39 +594,39 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
             <tr><td>Benkirane et al. (2024)</td><td>Yes</td><td>Low (1 pass)</td><td>No</td><td>Detection only; no Vietnamese evaluation.</td></tr>
             <tr><td>Sennrich et al. (2024)</td><td>Yes</td><td>High (all inputs)</td><td>Yes</td><td>Parallel passes hurt clean high-resource outputs.</td></tr>
             <tr><td>Tang et al. (2025)</td><td>No (CPO)</td><td>Zero extra</td><td>Yes</td><td>~1,150 V100h mining + 8× H100; En → X only.</td></tr>
-            <tr class="blue-hl"><td>Our project (selective)</td><td>Yes</td><td>Low (flagged only)</td><td>Yes</td><td>Tests source-guided revision on Zh → Vi at inference.</td></tr>
+            <tr class="blue-hl"><td>Our project (selective)</td><td>Yes</td><td>Low (flagged only)</td><td>Yes</td><td>General inference framework; adapted &amp; tested on Zh → Vi.</td></tr>
           </tbody>
         </table>
-        <p class="takeaway">Selective post-detection revision avoids offline training costs while sparing clean translations from unnecessary edits.</p>
+        <p class="takeaway">A language-agnostic detect-and-verify framework avoids offline training costs and adapts cleanly to under-studied pairs like Zh → Vi.</p>
       </div>
-      <footer class="slide-foot"><span>Synthesized from Benkirane (2024), Sennrich (2024), and Tang (2025).</span><span>10</span></footer>
+      <footer class="slide-foot"><span>Synthesized from Benkirane (2024), Sennrich (2024), and Tang (2025).</span><span>11</span></footer>
     </section>
 
     <!-- SLIDE 11: PROJECT SCOPE & RESEARCH QUESTION -->
-    <section class="slide" id="slide-11">
+    <section class="slide" id="slide-12">
       <div class="slide-head"><span class="kicker">Project scope</span><span class="section-tag">Research question</span></div>
       <div class="slide-main">
-        <h2>Does checking the source improve inference-time revision?</h2>
+        <h2>Adapting a general framework to Zh → Vi</h2>
         <div class="box">
-          <p><strong>Central Research Question:</strong> Given the same flagged sentences and a budget of <strong>one repair generation</strong>, does verifying the first draft against the Chinese source reduce hallucinations better than blind retranslation (B) and direct rewriting (C)?</p>
+          <p><strong>Central Research Question:</strong> Given the same flagged sentences and a budget of <strong>one repair generation</strong>, does verifying the draft against the source reduce hallucinations better than blind retranslation (B) and direct rewriting (C)?</p>
         </div>
         <div class="cols-2">
           <div>
-            <h3>Output 1 · Evaluation set</h3>
-            <p style="margin-top:.5cqw">A Chinese → Vietnamese translation benchmark labeled for hallucinations by an independent LLM judge, validated against 30–50 human-annotated pairs.</p>
+            <h3>General core (language-agnostic)</h3>
+            <p style="margin-top:.5cqw">Multilingual embedding filter (LaBSE) + source-guided revision (D) + blinded LLM/human evaluation.</p>
           </div>
           <div>
-            <h3>Output 2 · Revision pipeline</h3>
-            <p style="margin-top:.5cqw">A selective hybrid detector + source-guided revision method running purely at inference on Kaggle 2× T4 (16 GB FP16).</p>
+            <h3>Zh → Vi adaptation &amp; outputs</h3>
+            <p style="margin-top:.5cqw">Adds Han-character leakage detection (CJK regex), uses VLSP 2022, and builds a Zh → Vi evaluation set on Kaggle 2× T4.</p>
           </div>
         </div>
-        <p class="takeaway">Isolating the explicit source-checking step under a fixed 1-call budget directly answers whether verification drives repair gains.</p>
+        <p class="takeaway">The core verify-and-rewrite design is general; we adapt and rigorously evaluate it on Chinese → Vietnamese.</p>
       </div>
-      <footer class="slide-foot"><span>Project scope: Modern Chinese → Vietnamese, sentence-level, inference-only main experiment.</span><span>11</span></footer>
+      <footer class="slide-foot"><span>Project scope: Modern Chinese → Vietnamese, sentence-level, inference-only main experiment.</span><span>12</span></footer>
     </section>
 
     <!-- SLIDE 12: PROJECT DATA (LM02 Slide 16 style) -->
-    <section class="slide" id="slide-12">
+    <section class="slide" id="slide-13">
       <div class="slide-head"><span class="kicker">Project data</span><span class="section-tag">VLSP 2022 &amp; backup</span></div>
       <div class="slide-main">
         <h2>Chinese–Vietnamese splits in VLSP 2022 (ViBidirectionMT-Eval)</h2>
@@ -626,11 +642,11 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
           <p><strong>Data limitations &amp; backup:</strong> (1) VLSP has <strong>no pre-existing hallucination labels</strong> — we generate model drafts and label them; (2) Gated Hugging Face access — if unapproved by Day 2, switch immediately to open <strong>FLORES-200</strong> (<code>zho_Hans → vie_Latn</code>: 997 dev, 1,012 devtest).</p>
         </div>
       </div>
-      <footer class="slide-foot"><span>ViBidirectionMT-Eval (arXiv:2501.08621); backup FLORES-200 (NLLB Team, 2022).</span><span>12</span></footer>
+      <footer class="slide-foot"><span>ViBidirectionMT-Eval (arXiv:2501.08621); backup FLORES-200 (NLLB Team, 2022).</span><span>13</span></footer>
     </section>
 
     <!-- SLIDE 13: PROPOSED ARCHITECTURE DIAGRAM (LM02 Slide 17 style!) -->
-    <section class="slide" id="slide-13">
+    <section class="slide" id="slide-14">
       <div class="slide-head"><span class="kicker">Proposed method</span><span class="section-tag">Unified pipeline</span></div>
       <div class="slide-main">
         <h2>Selective hybrid detection and source-guided revision</h2>
@@ -703,11 +719,11 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         </svg>
         <p class="takeaway">All four systems share identical y₀ drafts and flagged IDs, isolating the effect of the revision strategy.</p>
       </div>
-      <footer class="slide-foot"><span>Models: Qwen2.5-3B-Instruct (2024); LaBSE (Feng et al., 2022). Repair motivation: Tang et al. (2025), Table 3.</span><span>13</span></footer>
+      <footer class="slide-foot"><span>Models: Qwen2.5-3B-Instruct (2024); LaBSE (Feng et al., 2022). Repair motivation: Tang et al. (2025), Table 3.</span><span>14</span></footer>
     </section>
 
     <!-- SLIDE 14: CONTROLLED ABLATION A / B / C / D -->
-    <section class="slide" id="slide-14">
+    <section class="slide" id="slide-15">
       <div class="slide-head"><span class="kicker">Experimental design</span><span class="section-tag">Controlled ablation</span></div>
       <div class="slide-main">
         <h2>Four systems, one baseline, clean ablation</h2>
@@ -723,11 +739,11 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         <p class="small">*We test deterministic decoding for C and D on dev first so D vs. C isolates claim checking without sampling noise. Parse failures in D fall back to <code>y₀</code> and are logged.</p>
         <p class="takeaway">D vs. B tests the full revision strategy; D vs. C isolates the explicit source-verification step.</p>
       </div>
-      <footer class="slide-foot"><span>Same checkpoint, same flagged IDs, 1 generation per flagged sentence.</span><span>14</span></footer>
+      <footer class="slide-foot"><span>Same checkpoint, same flagged IDs, 1 generation per flagged sentence.</span><span>15</span></footer>
     </section>
 
     <!-- SLIDE 15: JUDGING PROTOCOL -->
-    <section class="slide" id="slide-15">
+    <section class="slide" id="slide-16">
       <div class="slide-head"><span class="kicker">Evaluation &amp; analysis plan</span><span class="section-tag">Judging protocol</span></div>
       <div class="slide-main">
         <h2>Independent LLM judge with human cross-check</h2>
@@ -739,11 +755,11 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         </div>
         <p class="takeaway">A different-family judge scales evaluation to 1,000 sentences while bilingual human checks anchor label reliability.</p>
       </div>
-      <footer class="slide-foot"><span>Protocol informed by Benkirane et al. (2024), §2.3 fn. 2 and Chatterjee et al. (2026), HAT.</span><span>15</span></footer>
+      <footer class="slide-foot"><span>Protocol informed by Benkirane et al. (2024), §2.3 fn. 2 and Chatterjee et al. (2026), HAT.</span><span>16</span></footer>
     </section>
 
     <!-- SLIDE 16: EVALUATION METRICS -->
-    <section class="slide" id="slide-16">
+    <section class="slide" id="slide-17">
       <div class="slide-head"><span class="kicker">Evaluation &amp; analysis plan</span><span class="section-tag">Metrics</span></div>
       <div class="slide-main">
         <h2>How will we evaluate faithfulness, quality, and cost?</h2>
@@ -754,11 +770,11 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         </div>
         <p class="takeaway">Jointly tracking HR, COMET, chrF++, and fallback rate prevents false gains from over-deletion or silent fallbacks.</p>
       </div>
-      <footer class="slide-foot"><span>Popović (2017), chrF++; Rei et al. (2022), COMET-22; Benkirane et al. (2024), §3.</span><span>16</span></footer>
+      <footer class="slide-foot"><span>Popović (2017), chrF++; Rei et al. (2022), COMET-22; Benkirane et al. (2024), §3.</span><span>17</span></footer>
     </section>
 
     <!-- SLIDE 17: ERROR ANALYSIS PLAN -->
-    <section class="slide" id="slide-17">
+    <section class="slide" id="slide-18">
       <div class="slide-head"><span class="kicker">Evaluation &amp; analysis plan</span><span class="section-tag">Qualitative analysis</span></div>
       <div class="slide-main">
         <h2>Quantitative comparison and four error cases</h2>
@@ -772,23 +788,9 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
           </tbody>
         </table>
         <p class="takeaway">Paired tables with bootstrap confidence intervals plus these four case studies pinpoint whether bottlenecks lie in detection or rewriting.</p>
+        <p class="small"><strong>Dev pilot gate (50–100 sentences):</strong> if baseline HR &lt; 5%, add a second weaker model (<code>Qwen2.5-1.5B</code> / <code>NLLB-200</code>) or a long/noisy subset before locking test.</p>
       </div>
-      <footer class="slide-foot"><span>Error taxonomy aligned with HalloMTBench (2026) and LM-code_requirements.pdf §II.7.</span><span>17</span></footer>
-    </section>
-
-    <!-- SLIDE 18: TIMELINE & RISK GATE -->
-    <section class="slide" id="slide-18">
-      <div class="slide-head"><span class="kicker">Execution plan</span><span class="section-tag">2–3 weeks · Kaggle 2× T4</span></div>
-      <div class="slide-main">
-        <h2>Roadmap and Week-1 hard gate</h2>
-        <div class="clean-rows">
-          <div><span class="label">Week 1 · Pilot &amp; gate</span><span>Verify VLSP (switch to FLORES-200 by Day 2 if gated). Run 50–100 dev pilot, measure VRAM (~9 GB / 16 GB T4) and speed. <strong>Hard gate:</strong> if dev HR &lt; 5%, add <code>Qwen2.5-1.5B</code> / <code>NLLB-200</code> or a long/noisy subset.</span></div>
-          <div><span class="label">Week 2 · Main run</span><span>Run A–D on 1,000 test sentences (max N + 3K calls), run LLM judge + 30–50 human cross-check, compute HR, chrF++, COMET, and 4-case error analysis.</span></div>
-          <div><span class="label">Week 3 · Polish</span><span>Check judge robustness with a second LLM if budget allows; finalize 4-page English ACL Short Paper + reproducible Google Drive package.</span></div>
-        </div>
-        <p class="takeaway">The Week-1 5% HR gate prevents spending Week 2 annotating a dataset with too few errors to compare systems.</p>
-      </div>
-      <footer class="slide-foot"><span>Hardware: Kaggle 2× NVIDIA T4 (16 GB FP16 each).</span><span>18</span></footer>
+      <footer class="slide-foot"><span>Error taxonomy aligned with HalloMTBench (2026) and LM-code_requirements.pdf §II.7.</span><span>18</span></footer>
     </section>
 
     <!-- SLIDE 19: FUTURE WORK (LM02 Slide 19 style!) -->
@@ -799,7 +801,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         <div class="arrow-rows">
           <div data-step="1"><span>Hybrid gate misses subtle extrinsic additions</span><span style="color:var(--blue);font-weight:700">→</span><strong>Upgrade detector to reference-free QE (COMETKiwi) or multilingual NLI.</strong></div>
           <div data-step="2"><span>Inference revision still leaves residual hallucinations</span><span style="color:var(--blue);font-weight:700">→</span><strong>Mine (source, chosen, rejected) pairs from VLSP train for LoRA-SFT / CPO or selective contrastive decoding.</strong></div>
-          <div data-step="3"><span>Errors stem from missing cross-sentence context</span><span style="color:var(--blue);font-weight:700">→</span><strong>Extend to document-level Chinese → Vietnamese translation and human-verified span datasets.</strong></div>
+          <div data-step="3"><span>Errors stem from missing context or new target pairs</span><span style="color:var(--blue);font-weight:700">→</span><strong>Extend to document-level MT and other language pairs (e.g., En → Vi, Ja → Vi, Vi → Zh) by swapping script checks.</strong></div>
         </div>
         <p class="takeaway">Error patterns on dev and test directly determine whether to invest next in detection, decoding, or preference tuning.</p>
       </div>
