@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mitigating Hallucinations in Chinese-to-Vietnamese LLM Translation</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #111827;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --line: #d1d5db;
+  --blue: #0b46c4;
+  --blue-soft: #eef3fc;
+  --amber-soft: #fef3c7;
+  --amber: #b45309;
+  --red: #b91c1c;
+  --red-soft: #fee2e2;
+  --green: #047857;
+  --green-soft: #d1fae5;
+  --sans: "Segoe UI", Arial, Helvetica, sans-serif;
+  --han: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e5e7eb; color: var(--ink); font-family: var(--sans); }
+[hidden] { display: none !important; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+[lang="zh-Hans"] { font-family: var(--han); }
+code { font-family: var(--mono); font-size: .88em; background: #f3f4f6; padding: .08em .3em; border-radius: 3px; }
+
+.deck { width: min(calc(100% - 40px), calc((100dvh - 88px) * 16 / 9), 1440px); margin: auto; }
+body.enhanced { min-height: 100dvh; display: grid; align-items: center; }
+.stage { position: relative; aspect-ratio: 16 / 9; container-type: inline-size; box-shadow: 0 12px 36px #0000001f; background: var(--bg); }
+
+.slide {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 1.65cqw;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 2.8cqw 4.4cqw 2cqw;
+  background: var(--bg);
+  font-size: 1.7cqw;
+  line-height: 1.38;
+}
+
+.slide-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.kicker { font-size: 1.3cqw; font-weight: 700; color: var(--blue); }
+.section-tag { font-size: 1.25cqw; color: var(--faint); }
+h1 { font-size: 4.3cqw; line-height: 1.12; font-weight: 700; color: var(--blue); letter-spacing: -.02em; }
+h2 { font-size: 3.05cqw; line-height: 1.16; font-weight: 600; color: var(--ink); letter-spacing: -.015em; }
+h3 { font-size: 1.04em; font-weight: 700; color: var(--blue); }
+
+.slide-main { display: grid; align-content: center; gap: 1.55cqw; min-width: 0; }
+.slide-main--top { align-content: start; }
+
+.slide-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-size: 1.15cqw;
+  color: var(--faint);
+  font-style: italic;
+}
+.slide-foot span:last-child { font-style: normal; font-variant-numeric: tabular-nums; }
+.slide-foot a { color: inherit; text-decoration: none; }
+.slide-foot a:hover { text-decoration: underline; color: var(--blue); }
+
+.takeaway { font-weight: 700; color: var(--blue); font-size: 1em; line-height: 1.3; }
+.muted { color: var(--muted); }
+.small { font-size: .86em; color: var(--muted); }
+
+/* Cover */
+.cover { text-align: center; justify-items: center; align-content: center; gap: 2.1cqw; }
+.cover-sub { font-size: 2.05cqw; color: var(--ink); font-weight: 400; }
+.cover-members { display: flex; flex-wrap: wrap; justify-content: center; gap: .6em 2.2em; font-size: 1.55cqw; margin-top: 1cqw; }
+.cover-course { font-size: 1.32cqw; color: var(--muted); }
+
+/* Layouts */
+.cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.8cqw; align-items: start; }
+.cols-60-40 { display: grid; grid-template-columns: 1.25fr .95fr; gap: 2.6cqw; align-items: center; }
+
+/* Tables */
+table.acad { width: 100%; border-collapse: collapse; font-size: .91em; }
+table.acad th, table.acad td { padding: .58cqw .82cqw; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.acad th { background: var(--blue-soft); color: var(--ink); font-weight: 700; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+table.acad tr.hl td { background: #fffbeb; font-weight: 600; }
+table.acad tr.blue-hl td { background: var(--blue-soft); font-weight: 600; }
+.num-col { text-align: right !important; font-variant-numeric: tabular-nums; }
+
+.bad { background: var(--red-soft); color: var(--red); padding: .05em .25em; border-radius: 2px; font-weight: 600; }
+.good { background: var(--green-soft); color: var(--green); padding: .05em .25em; border-radius: 2px; font-weight: 600; }
+.box { padding: 1.15cqw 1.35cqw; background: var(--blue-soft); border-left: .35cqw solid var(--blue); }
+.box-amber { padding: 1.15cqw 1.35cqw; background: #fffbeb; border-left: .35cqw solid var(--amber); }
+
+.clean-rows { display: grid; gap: 0; }
+.clean-rows > div { display: grid; grid-template-columns: .3fr .7fr; gap: 2cqw; padding: .95cqw 0; border-top: 1px solid var(--line); align-items: start; }
+.clean-rows > div:last-child { border-bottom: 1px solid var(--line); }
+.clean-rows .label { font-weight: 700; color: var(--blue); }
+
+.arrow-rows { display: grid; gap: 0; }
+.arrow-rows > div { display: grid; grid-template-columns: 1fr auto 1.2fr; gap: 1.5cqw; padding: 1cqw 0; border-top: 1px solid var(--line); align-items: center; }
+.arrow-rows > div:last-child { border-bottom: 1px solid var(--line); }
+
+.eq {
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 1.06em;
+  line-height: 1.5;
+  padding: .85cqw 1.2cqw;
+  background: var(--blue-soft);
+  border-left: .3cqw solid var(--blue);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .35em;
+}
+.eq .op-sum { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; vertical-align: middle; margin: 0 .14em; }
+.eq .op-sum .lim { font-size: .62em; font-style: italic; line-height: 1.25; white-space: nowrap; }
+.eq .op-sum .sym { font-size: 1.45em; font-style: normal; line-height: .95; margin: .02em 0; }
+.eq .big-br { font-size: 1.65em; font-style: normal; font-weight: 300; line-height: .9; color: var(--muted); margin: 0 .04em; }
+.eq .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.1; margin: 0 .18em; font-size: .88em; }
+.eq .frac .num { border-bottom: 1.2px solid var(--ink); padding: 0 .25em .12em; }
+.eq .frac .den { padding: .12em .25em 0; }
+.eq sub, .eq sup { font-size: .7em; line-height: 0; padding-right: .08em; }
+.eq .bar { font-style: normal; padding: 0 .14em; color: var(--muted); }
+.eq .rm, .eq .pr { font-style: normal; }
+.eq .pr, .math .pr { font-style: normal; padding-left: .04em; }
+.math { font-family: "Times New Roman", Georgia, serif; font-style: italic; padding-right: .12em; }
+.math sub, .math sup { font-size: .72em; line-height: 0; }
+
+svg.diagram { width: 100%; height: auto; display: block; overflow: visible; }
+svg.diagram text { font-family: var(--sans); fill: var(--ink); }
+svg.diagram .t-blue { fill: var(--blue); font-weight: 700; }
+svg.diagram .t-muted { fill: var(--muted); }
+svg.diagram .t-red { fill: var(--red); font-weight: 700; }
+svg.diagram .t-green { fill: var(--green); font-weight: 700; }
+svg.diagram .t-han { font-family: var(--han); }
+
+.refs-2col { display: grid; grid-template-columns: 1fr 1fr; gap: .85cqw 3cqw; list-style: none; padding: 0; }
+.refs-2col li { font-size: .82em; line-height: 1.3; }
+.refs-2col .au { font-weight: 700; color: var(--muted); display: block; }
+.refs-2col a { color: var(--blue); text-decoration: none; }
+.refs-2col a:hover { text-decoration: underline; }
+
+/* Step-by-step live reveals */
+body.enhanced [data-step] { opacity: 0; transform: translateY(6px); transition: opacity .26s ease, transform .26s ease; }
+body.enhanced [data-step].is-visible { opacity: 1; transform: none; }
+
+.toolbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 48px; padding-top: 8px; gap: 12px; }
+.toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 8px; }
+.toolbar-right { justify-content: end; }
+.toolbar button { min-height: 32px; background: #fff; border: 1px solid #9ca3af; padding: 4px 10px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.toolbar button:disabled { opacity: .4; cursor: default; }
+.counter { min-width: 6ch; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; }
+.progress { width: 100px; height: 4px; }
+dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px solid var(--line); padding: 20px; }
+#slide-list { list-style: none; padding: 0; display: grid; gap: 4px; }
+#slide-list button { width: 100%; text-align: left; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--line); background: transparent; cursor: pointer; }
+#slide-list button[aria-current="page"] { background: var(--blue-soft); font-weight: 700; }
+
+@media print {
+  @page { size: 13.333in 7.5in; margin: 0; }
+  body { background: #fff; }
+  .toolbar, dialog { display: none !important; }
+  .deck { width: 13.333in; }
+  .stage { width: 13.333in; height: auto; box-shadow: none; }
+  .slide, .slide[hidden] { display: grid !important; width: 13.333in; height: 7.5in; break-after: page; }
+  .slide:last-child { break-after: auto; }
+  body.enhanced [data-step] { opacity: 1 !important; transform: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="deck">
+  <div class="stage" id="slides">
+
+    <!-- SLIDE 01: COVER -->
+    <section class="slide" id="slide-1">
+      <div class="slide-head"><span></span><span></span></div>
+      <div class="slide-main cover">
+        <h1>Mitigating Hallucinations in LLM Translation</h1>
+        <p class="cover-sub">Detection, Decoding-time, and Training-time Methods — toward Chinese → Vietnamese</p>
+        <div class="cover-members">
+          <span>Nguyễn Chánh Chương</span>
+          <span>Phạm Hữu Nam</span>
+          <span>Huỳnh Chí Tôn</span>
+          <span>Bùi Nguyễn Đức Trọng</span>
+        </div>
+        <p class="cover-course">CS418 Natural Language Processing, University of Science, VNU-HCM</p>
+      </div>
+      <footer class="slide-foot"><span>Core papers: Benkirane et al. (EMNLP 2024) · Sennrich et al. (EACL 2024) · Tang et al. (NAACL 2025)</span><span>1</span></footer>
+    </section>
+
+    <!-- SLIDE 02: PROBLEM & DEFINITION -->
+    <section class="slide" id="slide-2">
+      <div class="slide-head"><span class="kicker">Problem definition</span><span class="section-tag">Motivation &amp; boundaries</span></div>
+      <div class="slide-main">
+        <h2>What is hallucination in LLM machine translation?</h2>
+        <div class="cols-2">
+          <table class="acad">
+            <thead><tr><th style="width:26%">Source (Zh)</th><th lang="zh-Hans">会议推迟到周五。</th></tr></thead>
+            <tbody>
+              <tr><td>Meaning</td><td>The meeting was postponed until Friday.</td></tr>
+              <tr><td><span class="bad">Hallucination</span></td><td lang="vi">Cuộc họp hoãn đến thứ Sáu <span class="bad">vì mưa lớn</span>.</td></tr>
+              <tr><td>Omission</td><td lang="vi">Cuộc họp đã được hoãn. (drops Friday)</td></tr>
+              <tr><td><span class="good">Paraphrase</span></td><td lang="vi"><span class="good">Cuộc họp được dời sang thứ Sáu.</span></td></tr>
+            </tbody>
+          </table>
+          <table class="acad">
+            <thead><tr><th style="width:28%">Real LLM loop</th><th>NewsCrawl En → Zh (Table 24)</th></tr></thead>
+            <tbody>
+              <tr><td>Source (En)</td><td>“The answer keys will be available on the application portal by February 21, 2024.”</td></tr>
+              <tr><td>ALMA-7B-R</td><td lang="zh-Hans"><span class="bad">答案答案答案答案答案答案…</span> (repeat)</td></tr>
+              <tr><td>Mitigated</td><td lang="zh-Hans"><span class="good">答题卡答案将于2024年2月21日…</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="takeaway">Unlike omission or valid paraphrasing, hallucination introduces unsupported content or detached loops into fluent text.</p>
+      </div>
+      <footer class="slide-foot"><span>Illustrative Zh→Vi example; En→Zh failure from Tang et al. (2025), App. J, Table 24.</span><span>2</span></footer>
+    </section>
+
+    <!-- SLIDE 03: TAXONOMY -->
+    <section class="slide" id="slide-3">
+      <div class="slide-head"><span class="kicker">Taxonomy</span><span class="section-tag">Error types</span></div>
+      <div class="slide-main">
+        <h2>Which hallucination types do methods target?</h2>
+        <svg class="diagram" viewBox="0 0 960 300">
+          <text x="15" y="145" font-size="17" font-weight="700">MT</text>
+          <text x="15" y="167" font-size="17" font-weight="700">Hallucinations</text>
+          <line x1="135" y1="152" x2="175" y2="152" stroke="#9ca3af" stroke-width="1.5"/>
+          <line x1="175" y1="48" x2="175" y2="255" stroke="#9ca3af" stroke-width="1.5"/>
+
+          <g data-step="1">
+          <line x1="175" y1="48" x2="215" y2="48" stroke="#9ca3af" stroke-width="1.5"/>
+          <rect x="215" y="24" width="225" height="48" fill="#eef3fc"/>
+          <text x="230" y="45" font-size="15" font-weight="700">Severity</text>
+          <text x="230" y="63" font-size="12" class="t-muted">Dale et al. (2023)</text>
+          <line x1="440" y1="48" x2="470" y2="48" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="482" y="42" font-size="15" font-weight="700">No · Word-level · Partial · Full</text>
+          <text x="482" y="63" font-size="13.5" class="t-muted">1–2 words (Word-level) → ≥3 words (Partial) → entire sentence (Full)</text>
+          </g>
+
+          <g data-step="2">
+          <line x1="175" y1="118" x2="215" y2="118" stroke="#9ca3af" stroke-width="1.5"/>
+          <rect x="215" y="94" width="225" height="48" fill="#eef3fc"/>
+          <text x="230" y="115" font-size="15" font-weight="700">Detachment</text>
+          <text x="230" y="133" font-size="12" class="t-muted">Zhang et al. (2026)</text>
+          <line x1="440" y1="118" x2="470" y2="118" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="482" y="112" font-size="15" font-weight="700">Source vs. Instruction</text>
+          <text x="482" y="133" font-size="13.5" class="t-muted">Invents facts unrelated to source vs. breaks prompt/language rules</text>
+          </g>
+
+          <g data-step="3">
+          <line x1="175" y1="188" x2="215" y2="188" stroke="#9ca3af" stroke-width="1.5"/>
+          <rect x="215" y="164" width="225" height="48" fill="#eef3fc"/>
+          <text x="230" y="185" font-size="15" font-weight="700">Oscillatory loops</text>
+          <text x="230" y="203" font-size="12" class="t-muted">Raunak et al. (2021)</text>
+          <line x1="440" y1="188" x2="470" y2="188" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="482" y="182" font-size="15" font-weight="700">Repeated n-grams (TNG)</text>
+          <text x="482" y="203" font-size="13.5" class="t-muted">Output repeats phrase far more than the source sentence</text>
+          </g>
+
+          <g data-step="4">
+          <line x1="175" y1="255" x2="215" y2="255" stroke="#9ca3af" stroke-width="1.5"/>
+          <rect x="215" y="231" width="225" height="48" fill="#eef3fc"/>
+          <text x="230" y="252" font-size="15" font-weight="700">Off-target / Script</text>
+          <text x="230" y="270" font-size="12" class="t-muted">Sennrich et al. (2024)</text>
+          <line x1="440" y1="255" x2="470" y2="255" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="482" y="249" font-size="15" font-weight="700">Wrong language or copied source</text>
+          <text x="482" y="270" font-size="13.5" class="t-muted">Output stays in source/English or leaks untranslated source script</text>
+          </g>
+        </svg>
+        <p class="takeaway">Different detectors and mitigation methods target different slices of these four error dimensions.</p>
+      </div>
+      <footer class="slide-foot"><span>Dale et al. (2023); Zhang et al. (2026); Raunak et al. (2021); Sennrich et al. (2024), §2–3.</span><span>3</span></footer>
+    </section>
+
+    <!-- SLIDE 04: APPROACHES MAP -->
+    <section class="slide" id="slide-4">
+      <div class="slide-head"><span class="kicker">Approaches map</span><span class="section-tag">Intervention landscape</span></div>
+      <div class="slide-main">
+        <h2>Where can we intervene against hallucinations?</h2>
+        <svg class="diagram" viewBox="0 0 960 315">
+          <text x="15" y="156" font-size="17" font-weight="700">Intervention</text>
+          <text x="15" y="178" font-size="17" font-weight="700">Points</text>
+          <line x1="125" y1="162" x2="165" y2="162" stroke="#9ca3af" stroke-width="1.5"/>
+          <line x1="165" y1="48" x2="165" y2="276" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="760" y="18" font-size="14" class="t-muted" font-weight="700">Representative Paper</text>
+
+          <g data-step="1">
+          <line x1="165" y1="48" x2="205" y2="48" stroke="#9ca3af" stroke-width="1.5"/>
+          <rect x="205" y="26" width="245" height="44" fill="#eef3fc"/>
+          <text x="220" y="53" font-size="16" font-weight="700">1. Detection (Post-MT)</text>
+          <line x1="450" y1="48" x2="490" y2="48" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="500" y="53" font-size="15">Flag faulty outputs without reference</text>
+          <text x="760" y="53" font-size="16" class="t-blue">Benkirane et al. (2024)</text>
+          </g>
+
+          <g data-step="2">
+          <line x1="165" y1="124" x2="205" y2="124" stroke="#9ca3af" stroke-width="1.5"/>
+          <rect x="205" y="102" width="245" height="44" fill="#eef3fc"/>
+          <text x="220" y="129" font-size="16" font-weight="700">2. Decoding-time</text>
+          <line x1="450" y1="124" x2="490" y2="124" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="500" y="129" font-size="15">Contrastive token rescoring</text>
+          <text x="760" y="129" font-size="16" class="t-blue">Sennrich et al. (2024)</text>
+          </g>
+
+          <g data-step="3">
+          <line x1="165" y1="200" x2="205" y2="200" stroke="#9ca3af" stroke-width="1.5"/>
+          <rect x="205" y="178" width="245" height="44" fill="#eef3fc"/>
+          <text x="220" y="205" font-size="16" font-weight="700">3. Training-time</text>
+          <line x1="450" y1="200" x2="490" y2="200" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="500" y="205" font-size="15">Offline repair + Scaled CPO</text>
+          <text x="760" y="205" font-size="16" class="t-blue">Tang et al. (2025)</text>
+          </g>
+
+          <g data-step="4">
+          <line x1="165" y1="276" x2="205" y2="276" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <rect x="205" y="254" width="245" height="44" fill="#f8fafc" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <text x="220" y="281" font-size="15.5" font-weight="700" class="t-muted">... Other avenues</text>
+          <line x1="450" y1="276" x2="490" y2="276" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="500" y="281" font-size="14" class="t-muted">Data filtering, prompting/RAG, MBR</text>
+          <text x="760" y="281" font-size="14" class="t-muted">Broader context</text>
+          </g>
+        </svg>
+        <p class="takeaway">We deep-dive into 1–3 (detection, decoding, training), while recognizing Pre-MT and post-hoc avenues.</p>
+      </div>
+      <footer class="slide-foot"><span>Benkirane et al. (EMNLP 2024 Findings); Sennrich et al. (EACL 2024); Tang et al. (NAACL 2025).</span><span>4</span></footer>
+    </section>
+
+    <!-- SLIDE 05: DETECTION 1 — EXPERIMENTAL SETUP ON HALOMI (BENKIRANE 2024) -->
+    <section class="slide" id="slide-5">
+      <div class="slide-head"><span class="kicker">1. Detection · Benkirane et al. (EMNLP 2024 Findings)</span><span class="section-tag">Experimental setup</span></div>
+      <div class="slide-main">
+        <h2>Detection setup on HalOmi: subset, binary labels, MCC</h2>
+        <div class="clean-rows">
+          <div data-step="1"><span class="label">HalOmi subset (§2.1)</span><span>From Dale et al. (2023)’s HalOmi (18 dirs, 2,865 pairs), Benkirane et al. filter to <strong>natural translations without synthetic perturbations</strong>: <code>DE↔EN</code> dev (301 pairs) and <strong>16 test directions</strong> (2,558 pairs: 8 HRL + 8 LRL).</span></div>
+          <div data-step="2"><span class="label">Binary setup (§2.2)</span><span>Original 4 severity levels (<em>No, Word-level/Small, Partial, Full</em>) are sparse per class, so they merge <em>Small + Partial + Full</em> into <code>1 (Hallucination)</code> vs. <code>0 (No Hallucination)</code>.</span></div>
+          <div data-step="3"><span class="label">Why MCC?</span><span>HRLs are heavily imbalanced (<strong>79–94% clean</strong>; <code>EN→RU</code> is 96.6% clean). Raw accuracy is misleading, so they evaluate detectors with <strong>Matthews Correlation Coefficient (MCC)</strong> (−1 to +1).</span></div>
+        </div>
+        <p class="takeaway">Benkirane et al. adapt HalOmi into a binary, MCC-scored protocol across high- and low-resource pairs.</p>
+      </div>
+      <footer class="slide-foot"><span>Benkirane et al. (2024), §2.1–2.2, App. A (Tables 1–3), Limitations.</span><span>5</span></footer>
+    </section>
+
+    <!-- SLIDE 06: DETECTION 2 — THREE DETECTOR ARCHITECTURES (BENKIRANE 2024) -->
+    <section class="slide" id="slide-6">
+      <div class="slide-head"><span class="kicker">1. Detection · Benkirane et al. (EMNLP 2024 Findings)</span><span class="section-tag">Method mechanisms</span></div>
+      <div class="slide-main">
+        <h2>Three reference-free detector architectures</h2>
+        <svg class="diagram" viewBox="0 0 960 250">
+          <defs><marker id="arr6" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0b46c4"/></marker></defs>
+          <rect x="10" y="78" width="170" height="92" rx="5" fill="#f9fafb" stroke="#9ca3af"/>
+          <text x="95" y="106" text-anchor="middle" font-size="14" font-weight="700">Input pair</text>
+          <text x="95" y="129" text-anchor="middle" font-size="12" class="t-muted">Source (X) +</text>
+          <text x="95" y="147" text-anchor="middle" font-size="12" class="t-muted">Translation (Y)</text>
+
+          <line x1="180" y1="124" x2="225" y2="124" stroke="#9ca3af" stroke-width="1.6"/>
+          <line x1="225" y1="42" x2="225" y2="206" stroke="#9ca3af" stroke-width="1.6"/>
+
+          <g data-step="1">
+          <line x1="225" y1="42" x2="260" y2="42" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
+          <rect x="265" y="12" width="445" height="60" rx="5" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.3"/>
+          <text x="282" y="36" font-size="14" font-weight="700">1. Reference-free QE SOTA (BLASER 2.0-QE)</text>
+          <text x="282" y="56" font-size="12" class="t-muted">Scores (X, Y) on a continuous quality scale without a reference</text>
+          <line x1="710" y1="42" x2="755" y2="42" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
+          <rect x="760" y="18" width="185" height="48" rx="4" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="852" y="47" text-anchor="middle" font-size="13" font-weight="700">Quality score → 0 / 1</text>
+          </g>
+
+          <g data-step="2">
+          <line x1="225" y1="124" x2="260" y2="124" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
+          <rect x="265" y="94" width="445" height="60" rx="5" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
+          <text x="282" y="118" font-size="14" class="t-blue">2. Cross-lingual Embeddings (4 models)</text>
+          <text x="282" y="138" font-size="12">Encode X &amp; Y separately (SONAR, GPT-3-L, Cohere, Mistral) → cos(X, Y)</text>
+          <line x1="710" y1="124" x2="755" y2="124" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
+          <rect x="760" y="100" width="185" height="48" rx="4" fill="#eef3fc" stroke="#0b46c4"/>
+          <text x="852" y="129" text-anchor="middle" font-size="13" class="t-blue">cos &lt; τ (DE↔EN) → 1</text>
+          </g>
+
+          <g data-step="3">
+          <line x1="225" y1="206" x2="260" y2="206" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
+          <rect x="265" y="176" width="445" height="60" rx="5" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
+          <text x="282" y="200" font-size="14" class="t-blue">3. Zero-shot LLMs (8 models, temp=0, max 15 tok)</text>
+          <text x="282" y="220" font-size="12">Direct binary prompt (GPT-4/4o, Claude, Llama3-70B; 8B excluded)</text>
+          <line x1="710" y1="206" x2="755" y2="206" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
+          <rect x="760" y="182" width="185" height="48" rx="4" fill="#eef3fc" stroke="#0b46c4"/>
+          <text x="852" y="211" text-anchor="middle" font-size="13" class="t-blue">Binary verdict (0 / 1)</text>
+          </g>
+        </svg>
+        <p class="takeaway">Embeddings tune one threshold on DE↔EN (n=301); LLMs need &gt;8B scale (Llama3-8B failed).</p>
+      </div>
+      <footer class="slide-foot"><span>Benkirane et al. (EMNLP 2024 Findings), Fig. 3.</span><span>6</span></footer>
+    </section>
+
+    <!-- SLIDE 07: DETECTION 3 — RESULTS & LIMITS (BENKIRANE 2024) -->
+    <section class="slide" id="slide-7">
+      <div class="slide-head"><span class="kicker">1. Detection · Benkirane et al. (EMNLP 2024 Findings)</span><span class="section-tag">Results &amp; limits</span></div>
+      <div class="slide-main">
+        <h2>Detection across High- &amp; Low-Resource pairs (HalOmi)</h2>
+        <figure style="border:1px solid var(--line);padding:.4cqw;background:#fff">
+          <img src="assets/fig2-benkirane2024.png" alt="Figure 2 from Benkirane et al. (2024): MCC across HRL and LRL groups for 13 methods" style="width:100%;height:auto;display:block;max-height:21cqw;object-fit:contain">
+        </figure>
+        <div class="clean-rows" data-step="1">
+          <div><span class="label">High-Resource (8 dirs)</span><span><code>Llama3-70B</code> averages <strong>0.63 MCC</strong> vs. <code>BLASER-QE</code> 0.46. On <strong>Chinese</strong> (Fig. 15): <code>EN→ZH</code> <strong>0.78</strong> (<code>Llama3-70B</code> &amp; <code>GPT emb</code>) vs. 0.31; <code>ZH→EN</code> <strong>0.65</strong> (<code>SONAR</code>).</span></div>
+          <div><span class="label">Low-Resource (8 dirs)</span><span>All detectors drop below 0.35. <code>Claude Sonnet</code> leads LLMs (+0.03 MCC); on <code>ES↔YO</code>, <code>Opus</code> scores <strong>0.28</strong> vs. <code>BLASER-QE</code> 0.11.</span></div>
+          <div><span class="label">Limits &amp; lesson</span><span>Sentence-level binary labels do not locate spans or repair errors; tuning on <code>DE↔EN</code> alone limits LRL generalization.</span></div>
+        </div>
+      </div>
+      <footer class="slide-foot"><span>Benkirane et al. (2024), §3, Fig. 2, Fig. 15, Limitations.</span><span>7</span></footer>
+    </section>
+
+    <!-- SLIDE 08: DECODING 1 — MOTIVATION & MECHANISM (SENNRICH 2024) -->
+    <section class="slide" id="slide-8">
+      <div class="slide-head"><span class="kicker">2. Decoding-time · Sennrich et al. (EACL 2024)</span><span class="section-tag">Motivation &amp; mechanism</span></div>
+      <div class="slide-main">
+        <h2>Source- &amp; Language-Contrastive Decoding</h2>
+        <svg class="diagram" viewBox="0 0 960 165">
+          <defs><marker id="arr8" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0b46c4"/></marker></defs>
+          <rect x="10" y="8" width="290" height="42" rx="4" fill="#d1fae5" stroke="#047857"/>
+          <text x="155" y="26" text-anchor="middle" font-size="13" class="t-green">+ True input (X, l<tspan dy="3" font-size="9.5">y</tspan><tspan dy="-3">)</tspan></text>
+          <text x="155" y="42" text-anchor="middle" font-size="12">Translate “I like apples” → French</text>
+
+          <rect x="10" y="61" width="290" height="42" rx="4" fill="#fee2e2" stroke="#b91c1c"/>
+          <text x="155" y="79" text-anchor="middle" font-size="13" class="t-red">− Source-contrastive (X′)</text>
+          <text x="155" y="95" text-anchor="middle" font-size="12">Random “The train is late” → French</text>
+
+          <rect x="10" y="114" width="290" height="42" rx="4" fill="#fef3c7" stroke="#b45309"/>
+          <text x="155" y="132" text-anchor="middle" font-size="13" font-weight="700">− Language-contrastive (l<tspan dy="3" font-size="9.5">y′</tspan><tspan dy="-3">)</tspan></text>
+          <text x="155" y="148" text-anchor="middle" font-size="12">Translate “I like apples” → Spanish</text>
+
+          <line x1="305" y1="29" x2="395" y2="75" stroke="#0b46c4" stroke-width="1.8"/>
+          <line x1="305" y1="82" x2="395" y2="82" stroke="#b91c1c" stroke-width="1.8"/>
+          <line x1="305" y1="135" x2="395" y2="89" stroke="#b45309" stroke-width="1.8"/>
+
+          <rect x="400" y="46" width="280" height="72" rx="5" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
+          <text x="540" y="74" text-anchor="middle" font-size="14" font-weight="700">Contrastive Token Score</text>
+          <text x="540" y="96" text-anchor="middle" font-size="12" class="t-muted">λ<tspan dy="3" font-size="9.5">src</tspan><tspan dy="-3"> = 0.7 · λ</tspan><tspan dy="3" font-size="9.5">lang</tspan><tspan dy="-3"> = 0.1</tspan></text>
+
+          <line x1="685" y1="82" x2="740" y2="82" stroke="#0b46c4" stroke-width="2" marker-end="url(#arr8)"/>
+          <rect x="745" y="54" width="205" height="56" rx="4" fill="#f3f4f6" stroke="#111827"/>
+          <text x="847" y="78" text-anchor="middle" font-size="13" font-weight="700">J’aime les pommes</text>
+          <text x="847" y="97" text-anchor="middle" font-size="11.5" class="t-muted">Source-grounded &amp; on-target</text>
+        </svg>
+        <div class="eq" data-step="1">
+          <span><i>s</i>(<i>Y</i>, <i>X</i>) =</span>
+          <span class="op-sum"><span class="lim">|<i>Y</i>|</span><span class="sym">∑</span><span class="lim"><i>i</i>=1</span></span>
+          <span>−<span class="rm">log</span></span>
+          <span class="big-br">[</span>
+          <span><i>p</i>(<i>y</i><sub><i>i</i></sub><span class="bar">|</span><i>y</i><sub>&lt;<i>i</i></sub>, <i>X</i>, <i>l</i><sub><i>y</i></sub>) − <i>λ</i><sub><span class="rm">src</span></sub><i>p</i>(<i>y</i><sub><i>i</i></sub><span class="bar">|</span><i>y</i><sub>&lt;<i>i</i></sub>, <i>X</i><span class="pr">′</span>, <i>l</i><sub><i>y</i></sub>) −</span>
+          <span class="op-sum"><span class="lim">&nbsp;</span><span class="sym">∑</span><span class="lim"><i>l</i><sub><i>y</i><span class="pr">′</span></sub> ∈ <i>L</i><sub><i>c</i></sub></span></span>
+          <span><i>λ</i><sub><span class="rm">lang</span></sub><i>p</i>(<i>y</i><sub><i>i</i></sub><span class="bar">|</span><i>y</i><sub>&lt;<i>i</i></sub>, <i>X</i>, <i>l</i><sub><i>y</i><span class="pr">′</span></sub>)</span>
+          <span class="big-br">]</span>
+        </div>
+        <p class="takeaway">If a token is equally probable under an unrelated source <span class="math">X<span class="pr">′</span></span> or wrong language <span class="math">l<sub>y<span class="pr">′</span></sub></span>, it is penalized at decoding time.</p>
+      </div>
+      <footer class="slide-foot"><span>Sennrich et al. (2024), §1–2 (Eq. 1–2), Fig. 1.</span><span>8</span></footer>
+    </section>
+
+    <!-- SLIDE 09: DECODING 2 — RESULTS BY RESOURCE GROUP (SENNRICH 2024) -->
+    <section class="slide" id="slide-9">
+      <div class="slide-head"><span class="kicker">2. Decoding-time · Sennrich et al. (EACL 2024)</span><span class="section-tag">Quantitative results</span></div>
+      <div class="slide-main">
+        <h2>Large gains on low-resource pairs, trade-off on high-resource</h2>
+        <div class="cols-60-40">
+          <svg class="diagram" viewBox="0 0 430 235">
+            <text x="5" y="16" font-size="13" font-weight="700">M2M-100 severe errors: chrF2 &lt; 10 (Table 3)</text>
+            <rect x="10" y="28" width="11" height="11" fill="#9ca3af"/><text x="26" y="38" font-size="11.5">Baseline</text>
+            <rect x="105" y="28" width="11" height="11" fill="#0b46c4"/><text x="121" y="38" font-size="11.5">C<tspan dy="3" font-size="8.5">src+lang</tspan></text>
+
+            <line x1="35" y1="175" x2="415" y2="175" stroke="#9ca3af"/>
+            <!-- X-branch 29 dirs -->
+            <rect x="58" y="55" width="32" height="120" fill="#9ca3af"/><text x="74" y="49" text-anchor="middle" font-size="11">13.0%</text>
+            <rect x="94" y="156" width="32" height="19" fill="#0b46c4"/><text x="110" y="150" text-anchor="middle" font-size="11" class="t-blue">2.0%</text>
+            <text x="90" y="192" text-anchor="middle" font-size="12" font-weight="700">LRL X-branch (29)</text>
+            <text x="90" y="207" text-anchor="middle" font-size="11" class="t-green">+3.3 chrF2</text>
+
+            <!-- HLMT 25 dirs -->
+            <rect x="172" y="155" width="32" height="20" fill="#9ca3af"/><text x="188" y="149" text-anchor="middle" font-size="11">2.1%</text>
+            <rect x="208" y="170" width="32" height="5" fill="#0b46c4"/><text x="224" y="164" text-anchor="middle" font-size="11" class="t-blue">0.5%</text>
+            <text x="204" y="192" text-anchor="middle" font-size="12" font-weight="700">HLMT (25)</text>
+            <text x="204" y="207" text-anchor="middle" font-size="11" class="t-green">+0.4 chrF2</text>
+
+            <!-- High-res 4 dirs -->
+            <text x="305" y="167" text-anchor="middle" font-size="11" class="t-muted">0.0% → 0.0%</text>
+            <text x="305" y="192" text-anchor="middle" font-size="12" font-weight="700">High-res (4)</text>
+            <text x="305" y="207" text-anchor="middle" font-size="11" class="t-red">−0.6 chrF2</text>
+
+            <!-- All 57 dirs -->
+            <rect x="360" y="108" width="22" height="67" fill="#9ca3af"/><text x="371" y="102" text-anchor="middle" font-size="11">7.3%</text>
+            <rect x="386" y="164" width="22" height="11" fill="#0b46c4"/><text x="397" y="158" text-anchor="middle" font-size="11" class="t-blue">1.2%</text>
+            <text x="384" y="192" text-anchor="middle" font-size="12" font-weight="700">All (57)</text>
+            <text x="384" y="207" text-anchor="middle" font-size="11" class="t-muted">TNG −92%</text>
+          </svg>
+          <div class="clean-rows" data-step="1">
+            <div><span class="label">Setup</span><span><code>M2M-100 (418M)</code> &amp; <code>SMaLL-100</code> across 57 Flores-101 directions (beam 5).</span></div>
+            <div><span class="label">Error drop</span><span>Severe errors cut by <strong>83%</strong> (M2M-100) and <strong>67%</strong> (SMaLL-100); oscillatory loops (TNG) drop <strong>75–92%</strong>.</span></div>
+            <div><span class="label">High-res cost</span><span>Clean high-resource pairs drop slightly (<code>61.3 → 60.7 chrF2</code>, Table 1) under uniform penalty.</span></div>
+          </div>
+        </div>
+      </div>
+      <footer class="slide-foot"><span>Sennrich et al. (2024), §3.1–3.2, Tables 1, 3, 4.</span><span>9</span></footer>
+    </section>
+
+    <!-- SLIDE 10: DECODING 3 — ABLATION, LLM & LIMITS (SENNRICH 2024) -->
+    <section class="slide" id="slide-10">
+      <div class="slide-head"><span class="kicker">2. Decoding-time · Sennrich et al. (EACL 2024)</span><span class="section-tag">Ablation &amp; limits</span></div>
+      <div class="slide-main">
+        <h2>Ablation, LLM proof of concept, and practical limits</h2>
+        <div class="cols-2">
+          <table class="acad">
+            <thead><tr><th>M2M-100 Ablation (Table 5)</th><th class="num-col">chrF2</th><th class="num-col">spBLEU</th></tr></thead>
+            <tbody>
+              <tr><td>Baseline</td><td class="num-col">38.97</td><td class="num-col">16.40</td></tr>
+              <tr class="blue-hl"><td><span class="math">C<sub>src</sub></span> (1 random input)</td><td class="num-col">40.31</td><td class="num-col">16.60</td></tr>
+              <tr><td><span class="math">C<sub>src</sub></span> (2 random inputs)</td><td class="num-col">40.39</td><td class="num-col">16.68</td></tr>
+              <tr><td><span class="math">C<sub>src</sub></span> (3 random inputs)</td><td class="num-col">40.41</td><td class="num-col">16.67</td></tr>
+            </tbody>
+          </table>
+          <div class="clean-rows" data-step="1">
+            <div><span class="label">1 vs. 3 inputs</span><span>A single random contrastive sentence captures almost the entire gain (+1.34 chrF2).</span></div>
+            <div><span class="label">LLM test</span><span>Only tested <em>language-contrastive</em> decoding on <code>Llama-2 Chat</code> for <code>En→De/Fr</code> (4-bit greedy); reduces off-target rate up to <span class="math">λ<sub>lang</sub> ≤ 0.7</span>.</span></div>
+            <div><span class="label">Limits</span><span>Runs parallel passes on <strong>every sentence</strong>, hurts clean high-resource pairs, and requires token-logit access.</span></div>
+          </div>
+        </div>
+        <p class="takeaway">Contrastive decoding avoids training, but applying it uniformly to all inputs wastes compute and risks degrading clean drafts.</p>
+      </div>
+      <footer class="slide-foot"><span>Sennrich et al. (2024), §4 (Table 5), §5 (Fig. 2), §8 Limitations.</span><span>10</span></footer>
+    </section>
+
+    <!-- SLIDE 11: TRAINING 1 — MOTIVATION & PIPELINE (TANG 2025) -->
+    <section class="slide" id="slide-11">
+      <div class="slide-head"><span class="kicker">3. Training-time · Tang et al. (NAACL 2025)</span><span class="section-tag">Motivation &amp; pipeline</span></div>
+      <div class="slide-main">
+        <h2>Why build hallucination-focused preference data?</h2>
+        <p class="muted">Natural hallucinations in strong LLMs are rare (~0.13% in <code>ALMA-7B-R</code>), so standard preference data barely teaches models to avoid them.</p>
+        <svg class="diagram" viewBox="0 0 960 110">
+          <defs><marker id="arr11" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0b46c4"/></marker></defs>
+          <rect x="5" y="14" width="210" height="80" rx="4" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="18" y="38" font-size="13.5" font-weight="700">1. Mine NewsCrawl (§4.3)</text>
+          <text x="18" y="59" font-size="12" class="t-muted">Translate 2M–10M En→X</text>
+          <text x="18" y="77" font-size="12" class="t-muted">with ALMA-7B-R (beam 5)</text>
+          <line x1="220" y1="54" x2="248" y2="54" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr11)"/>
+
+          <rect x="253" y="14" width="215" height="80" rx="4" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="266" y="38" font-size="13.5" font-weight="700">2. Detect QE (§2.1)</text>
+          <text x="266" y="59" font-size="12" class="t-muted">BLASER 2.0-QE score</text>
+          <text x="266" y="77" font-size="12" class="t-muted">Flag HS = 1 − QE/5 ≥ 0.5</text>
+          <line x1="473" y1="54" x2="501" y2="54" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr11)"/>
+
+          <rect x="506" y="14" width="220" height="80" rx="4" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
+          <text x="519" y="38" font-size="13.5" class="t-blue">3. Post-hoc Repair (§2.2)</text>
+          <text x="519" y="59" font-size="12">Generate clean y<tspan dy="3" font-size="9">p</tspan><tspan dy="-3"> to pair</tspan></text>
+          <text x="519" y="77" font-size="12">with faulty y<tspan dy="3" font-size="9">d</tspan><tspan dy="-3"> (16,612 triplets)</tspan></text>
+          <line x1="731" y1="54" x2="759" y2="54" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr11)"/>
+
+          <rect x="764" y="14" width="190" height="80" rx="4" fill="#d1fae5" stroke="#047857"/>
+          <text x="777" y="38" font-size="13.5" class="t-green">4. Scaled CPO (§3)</text>
+          <text x="777" y="59" font-size="12">Fine-tune LoRA (rank 16)</text>
+          <text x="777" y="77" font-size="12">mixed with ALMA pairs</text>
+        </svg>
+        <p class="takeaway">Tang et al. move all detection and repair cost offline so the fine-tuned model adds zero test-time latency.</p>
+      </div>
+      <footer class="slide-foot"><span>Tang et al. (2025), §2, §4.3 (Tables 1–2), App. B.</span><span>11</span></footer>
+    </section>
+
+    <!-- SLIDE 12: TRAINING 2 — POST-HOC REPAIR & LABSE (TANG 2025) -->
+    <section class="slide" id="slide-12">
+      <div class="slide-head"><span class="kicker">3. Training-time · Tang et al. (NAACL 2025)</span><span class="section-tag">Post-hoc repair step</span></div>
+      <div class="slide-main">
+        <h2>How Tang et al. generate clean candidates (Step 3)</h2>
+        <div class="cols-2">
+          <table class="acad">
+            <thead><tr><th>Strategy on <span class="math">D<sub>h</sub><sup>dev</sup></span> (Tables 3 &amp; 14)</th><th class="num-col">Avg MR (%)</th></tr></thead>
+            <tbody>
+              <tr><td>MCBeam (beam 5) + LaBSE re-rank</td><td class="num-col">67.3%</td></tr>
+              <tr><td>NLLB-3.3B fallback (beam 40)</td><td class="num-col">96.5%</td></tr>
+              <tr><td>Epsilon (ε=0.02) + MBR (COMET)</td><td class="num-col">99.2%</td></tr>
+              <tr class="blue-hl"><td>Epsilon (ε=0.02, n=40) + LaBSE re-rank</td><td class="num-col">99.6%</td></tr>
+            </tbody>
+          </table>
+          <div class="clean-rows" data-step="1">
+            <div><span class="label">Why n=40?</span><span>Hallucinations are unstable across samples; sampling 40 diverse candidates gives clean translations a high chance to appear.</span></div>
+            <div><span class="label">Role of LaBSE</span><span><code>LaBSE</code> re-ranks candidates against the source <strong>after</strong> generation to pick the best repair <span class="math">y<sub>p</sub></span> (distinct from using LaBSE as an input gate).</span></div>
+          </div>
+        </div>
+        <p class="takeaway">Epsilon sampling + LaBSE re-ranking repairs 99.6% of flagged drafts offline, outperforming COMET and chrF utilities.</p>
+      </div>
+      <footer class="slide-foot"><span>Tang et al. (2025), §2.2, §5.1, Table 3, App. C (Tables 14–15).</span><span>12</span></footer>
+    </section>
+
+    <!-- SLIDE 13: TRAINING 3 — SCALED CPO & DATA MIXING (TANG 2025) -->
+    <section class="slide" id="slide-13">
+      <div class="slide-head"><span class="kicker">3. Training-time · Tang et al. (NAACL 2025)</span><span class="section-tag">Optimization objective</span></div>
+      <div class="slide-main">
+        <h2>Scaled CPO and mixing general quality data</h2>
+        <div class="eq">
+          <span><i>L′</i><sub><span class="rm">CPO</span></sub> = <i>L</i><sub><span class="rm">NLL</span></sub>(<i>x</i>, <i>y</i><sub><i>p</i></sub>) + <i>L′</i><sub><i>P</i></sub>(<i>x</i>, <i>y</i><sub><i>p</i></sub>, <i>y</i><sub><i>d</i></sub>), &nbsp;<span class="rm">scaled by</span> <i>β</i> <span class="rm">log</span></span>
+          <span class="frac"><span class="num"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>p</i></sub>)</span><span class="den"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>d</i></sub>)</span></span>
+        </div>
+        <div class="clean-rows">
+          <div data-step="1"><span class="label">Preference term <span class="math">L′<sub>P</sub></span></span><span>Pushes the model away from faulty <span class="math">y<sub>d</sub></span> toward clean <span class="math">y<sub>p</sub></span>, weighted by the actual quality gap (<span class="math">φ</span> = HS for hallucination pairs, COMET for ALMA pairs).</span></div>
+          <div data-step="2"><span class="label">NLL term <span class="math">L<sub>NLL</sub></span></span><span>Acts like supervised fine-tuning on <span class="math">y<sub>p</sub></span> to keep fluency; using <span class="math">L′<sub>P</sub></span> alone collapses (3.556% HR, Table 6).</span></div>
+          <div data-step="3"><span class="label">Why mix <span class="math">D<sub>alma</sub></span>?</span><span>Training only on hallucination triplets (<span class="math">M<sub>p</sub></span>) drops WMT’23 COMET by <strong>−1.0</strong> (81.8 → 80.8); mixing <span class="math">D<sub>alma</sub></span> (<span class="math">M<sub>p+a</sub></span>) recovers COMET to <strong>81.6</strong>.</span></div>
+        </div>
+        <p class="takeaway">Combining quality-scaled preference loss with general translation pairs cuts hallucinations without sacrificing fluency.</p>
+      </div>
+      <footer class="slide-foot"><span>Tang et al. (2025), §3 (Eq. 4–8), §4.4–4.5, §6.2 (Table 6), App. E (Table 19).</span><span>13</span></footer>
+    </section>
+
+    <!-- SLIDE 14: TRAINING 4 — RESULTS, COMPUTE & LIMITS (TANG 2025) -->
+    <section class="slide" id="slide-14">
+      <div class="slide-head"><span class="kicker">3. Training-time · Tang et al. (NAACL 2025)</span><span class="section-tag">Results, cost &amp; limits</span></div>
+      <div class="slide-main">
+        <h2>96% hallucination reduction, but heavy offline compute</h2>
+        <table class="acad">
+          <thead><tr><th>Model (Tables 4 &amp; 6)</th><th class="num-col">Avg HR (%)</th><th class="num-col">WMT'23 COMET</th><th>Compute &amp; scope notes</th></tr></thead>
+          <tbody>
+            <tr><td>NLLB-3.3B</td><td class="num-col">1.743%</td><td class="num-col">75.9</td><td>Encoder–decoder baseline</td></tr>
+            <tr><td>ALMA-7B-R (Baseline)</td><td class="num-col">0.127%</td><td class="num-col">81.8</td><td>Mining <span class="math">D<sub>m</sub></span> took <strong>~1,150 V100 GPU hours</strong> (App. B)</td></tr>
+            <tr><td><span class="math">L<sub>NLL</sub></span> only / SFT (<span class="math">D<sub>m</sub><sup>dev</sup></span>)</td><td class="num-col">0.078%</td><td class="num-col">—</td><td>Table 6 ablation: weaker than Scaled CPO (0.005%)</td></tr>
+            <tr class="blue-hl"><td>Scaled CPO + ALMA (<span class="math">M<sub>p+a</sub></span>)</td><td class="num-col">0.005% (−96%)</td><td class="num-col">81.6</td><td>Trained on <strong>8× H100</strong> (&lt; 1 hr); <strong>En → X only</strong></td></tr>
+          </tbody>
+        </table>
+        <p class="takeaway">Zero test-time overhead comes at the price of ~1,150 V100 hours of offline mining, an external QE detector, and En→X scope.</p>
+      </div>
+      <footer class="slide-foot"><span>Tang et al. (2025), §5.2 (Table 4), §6.2 (Table 6), App. B, Limitations (p. 3419).</span><span>14</span></footer>
+    </section>
+
+    <!-- SLIDE 15: SYNTHESIS -->
+    <section class="slide" id="slide-15">
+      <div class="slide-head"><span class="kicker">Synthesis</span><span class="section-tag">Comparing the three papers</span></div>
+      <div class="slide-main">
+        <h2>What we learn across detection, decoding, and training</h2>
+        <table class="acad">
+          <thead><tr><th>Method</th><th>Target &amp; stage</th><th>Key evidence</th><th>Main trade-off / untested gap</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Benkirane et al. (2024)</strong></td><td>Detection (post-MT)</td><td><code>Llama3-70B</code> 0.63 HRL MCC; <code>SONAR</code> 0.65 <code>ZH→EN</code></td><td>Detects only; 8B judges fail; HRL≠LRL.</td></tr>
+            <tr><td><strong>Sennrich et al. (2024)</strong></td><td>Decoding-time</td><td>−67–83% chrF2&lt;10; −75–92% TNG loops</td><td>Parallel passes on all inputs; −0.6 chrF2 on HRL.</td></tr>
+            <tr><td><strong>Tang et al. (2025)</strong></td><td>Training-time (CPO)</td><td>−96% HR (0.005%); LaBSE repair 99.6% MR</td><td>~1,150 V100h + 8× H100; En → X only.</td></tr>
+          </tbody>
+        </table>
+        <div class="box" data-step="1">
+          <p><strong>Key takeaway for our project:</strong> Training CPO is out of reach on student GPUs, uniform decoding hurts clean drafts, and detection alone leaves errors unfixed — motivating a <strong>selective inference-time revision</strong> hypothesis.</p>
+        </div>
+      </div>
+      <footer class="slide-foot"><span>Distinguishing published author results from our group’s inference-time hypothesis.</span><span>15</span></footer>
+    </section>
+
+    <!-- SLIDE 16: PROPOSAL 1 — RESEARCH QUESTION -->
+    <section class="slide" id="slide-16">
+      <div class="slide-head"><span class="kicker">Project proposal · 1. Research question</span><span class="section-tag">From paper lessons to hypothesis</span></div>
+      <div class="slide-main">
+        <h2>Adapting lessons to Chinese → Vietnamese at inference</h2>
+        <div class="clean-rows">
+          <div><span class="label">From papers</span><span><strong>Benkirane:</strong> embeddings are cheap signals on Chinese, but don’t fix errors. <strong>Sennrich:</strong> avoid editing clean outputs. <strong>Tang:</strong> <code>LaBSE</code> aligns meaning well, but CPO is too expensive.</span></div>
+          <div class="blue-hl"><span class="label">Our hypothesis</span><span>If we flag only suspicious <code>Zh → Vi</code> drafts (embedding mismatch or untranslated Han chars) and ask the LLM to <strong>verify the draft against the source before rewriting</strong>, can one repair call reduce hallucinations better than blind retranslation?</span></div>
+          <div><span class="label">Unverified yet</span><span>Whether <code>LaBSE</code> works well as an input gate (not just re-ranker) and whether a small LLM (3B) can self-verify reliably on <code>Zh → Vi</code> remain to be tested.</span></div>
+        </div>
+        <p class="takeaway">Our proposal is a focused, testable inference-time hypothesis — not a claim of proven gains.</p>
+      </div>
+      <footer class="slide-foot"><span>All experimental details are hypotheses to be tested on Kaggle 2× T4.</span><span>16</span></footer>
+    </section>
+
+    <!-- SLIDE 17: PROPOSAL 2 — DATASET CHOICE (VLSP 2022) -->
+    <section class="slide" id="slide-17">
+      <div class="slide-head"><span class="kicker">Project proposal · 2. Data</span><span class="section-tag">Why VLSP 2022?</span></div>
+      <div class="slide-main">
+        <h2>Why VLSP 2022 (ViBidirectionMT-Eval) fits our question</h2>
+        <table class="acad">
+          <thead><tr><th>Official split</th><th class="num-col">Train</th><th class="num-col">Dev</th><th class="num-col">Test</th><th>Why it fits our evaluation needs</th></tr></thead>
+          <tbody>
+            <tr><td><code>Zh → Vi</code> pairs</td><td class="num-col">300,348</td><td class="num-col">1,000</td><td class="num-col">1,000</td><td>Clean modern Chinese sources + Vietnamese references; official dev/test prevents tuning leakage.</td></tr>
+          </tbody>
+        </table>
+        <div class="box-amber">
+          <p><strong>What is missing &amp; backup:</strong> (1) VLSP provides bilingual pairs, <strong>not hallucination labels</strong> — we must generate model outputs and add labels on them; (2) Hugging Face access is gated — if unapproved by Day 2, we switch to open <strong>FLORES-200</strong> (<code>zho_Hans → vie_Latn</code>: 997 dev, 1,012 test).</p>
+        </div>
+        <p class="takeaway">VLSP 2022 provides Vietnamese domain relevance and reference translations to check whether repairs drop meaning.</p>
+      </div>
+      <footer class="slide-foot"><span>ViBidirectionMT-Eval (arXiv:2501.08621); backup FLORES-200 (NLLB Team, 2022).</span><span>17</span></footer>
+    </section>
+
+    <!-- SLIDE 18: PROPOSAL 3 — SCOPE & EVALUATION CRITERIA -->
+    <section class="slide" id="slide-18">
+      <div class="slide-head"><span class="kicker">Project proposal · 3. Verification plan</span><span class="section-tag">Scope &amp; criteria</span></div>
+      <div class="slide-main">
+        <h2>What we will test and how we judge success</h2>
+        <div class="clean-rows">
+          <div><span class="label">Scope &amp; baselines</span><span>Sentence-level <code>Zh → Vi</code> via inference on <code>Qwen2.5-3B-Instruct</code>. Compare <strong>1-pass baseline</strong> vs. <strong>retranslation / direct edit</strong> vs. <strong>source-guided revision</strong> on identical flagged IDs.</span></div>
+          <div><span class="label">Success criteria</span><span>Lower hallucination rate (tracked alongside omissions, newly introduced errors, and Han-character leakage) <strong>without</strong> degrading <code>chrF++</code> or <code>COMET-22</code>.</span></div>
+          <div><span class="label">Auditability</span><span>Following HAT (Chatterjee et al., 2026) and Benkirane’s 8B warning, use a capable different-family LLM judge outputting span + reason, cross-checked by two bilingual readers.</span></div>
+        </div>
+        <p class="takeaway">Dev pilot first: if baseline hallucination rate is &lt; 5%, we add a weaker model or noisy subset before locking test.</p>
+      </div>
+      <footer class="slide-foot"><span>Detailed prompts, JSON schema, and hardware plan are documented in the project report.</span><span>18</span></footer>
+    </section>
+
+    <!-- SLIDE 19: CONCLUSION & FUTURE WORK -->
+    <section class="slide" id="slide-19">
+      <div class="slide-head"><span class="kicker">Conclusion &amp; future work</span><span class="section-tag">Summary &amp; next steps</span></div>
+      <div class="slide-main">
+        <h2>Key takeaways and error-driven next steps</h2>
+        <div class="arrow-rows">
+          <div data-step="1"><span><strong>Detection</strong> (Benkirane) is cheap on HRLs, not enough alone</span><span style="color:var(--blue);font-weight:700">→</span><span>Upgrade gate to reference-free QE (<code>COMETKiwi</code>) if embedding misses subtle additions.</span></div>
+          <div data-step="2"><span><strong>Decoding</strong> (Sennrich) cuts loops, hurts clean HRLs</span><span style="color:var(--blue);font-weight:700">→</span><span>Apply contrastive decoding selectively only on flagged sentences.</span></div>
+          <div data-step="3"><span><strong>Training</strong> (Tang) cuts HR 96%, needs heavy compute</span><span style="color:var(--blue);font-weight:700">→</span><span>Mine <code>VLSP train</code> error–repair pairs for LoRA-SFT / CPO if inference revision leaves gaps.</span></div>
+        </div>
+        <p class="takeaway">Starting with lightweight inference revision lets us measure real Zh → Vi errors before investing in heavier training.</p>
+      </div>
+      <footer class="slide-foot"><span>Future directions aligned with LM-code_requirements.pdf §II.8.</span><span>19</span></footer>
+    </section>
+
+    <!-- SLIDE 20: REFERENCES -->
+    <section class="slide" id="slide-20">
+      <div class="slide-head"><span class="kicker">References</span><span class="section-tag">Papers, models, and data</span></div>
+      <div class="slide-main slide-main--top">
+        <h2>Papers, models, datasets, and metrics</h2>
+        <ol class="refs-2col">
+          <li><span class="au">Benkirane et al. (EMNLP 2024 Findings)</span><a href="https://aclanthology.org/2024.findings-emnlp.564/">Machine Translation Hallucination Detection for Low and High Resource Languages using LLMs</a></li>
+          <li><span class="au">Sennrich, Vamvas &amp; Mohammadshahi (EACL 2024)</span><a href="https://aclanthology.org/2024.eacl-short.4/">Mitigating Hallucinations and Off-target MT with Source- and Language-Contrastive Decoding</a></li>
+          <li><span class="au">Tang, Chatterjee &amp; Garg (NAACL 2025)</span><a href="https://aclanthology.org/2025.naacl-long.175/">Mitigating Hallucinated Translations in LLMs with Hallucination-focused Preference Optimization</a></li>
+          <li><span class="au">Dale et al. (EMNLP 2023) &amp; Raunak et al. (NAACL 2021)</span><a href="https://aclanthology.org/2023.emnlp-main.42/">HalOmi Benchmark</a> · <a href="https://aclanthology.org/2021.naacl-main.92/">Oscillatory Hallucinations (TNG)</a></li>
+          <li><span class="au">Chatterjee et al. (ACL 2026) &amp; Zhang et al. (EMNLP 2026)</span><a href="https://aclanthology.org/2026.acl-long.721/">HAT Annotation</a> · <a href="https://huggingface.co/datasets/ATH-MaaS/HalloMTBench">HalloMTBench</a></li>
+          <li><span class="au">Feng et al. (ACL 2022)</span><a href="https://aclanthology.org/2022.acl-long.62/">Language-agnostic BERT Sentence Embedding (LaBSE)</a></li>
+          <li><span class="au">Popović (WMT 2017) &amp; Rei et al. (WMT 2022)</span><a href="https://aclanthology.org/W17-4770/">chrF++</a> · <a href="https://aclanthology.org/2022.wmt-1.52/">COMET-22 (wmt22-comet-da)</a></li>
+          <li><span class="au">Qwen Team (2024)</span><a href="https://huggingface.co/Qwen/Qwen2.5-3B-Instruct">Qwen2.5-3B-Instruct Model Card</a></li>
+          <li><span class="au">VLSP 2022 / 2023 (arXiv:2501.08621)</span><a href="https://huggingface.co/datasets/VLSP2023-MT/ViBidirectionMT-Eval">ViBidirectionMT-Eval (Chinese ↔ Vietnamese)</a></li>
+          <li><span class="au">NLLB Team (2022)</span><a href="https://arxiv.org/abs/2207.04672">FLORES-200 Multilingual Evaluation Benchmark (Backup)</a></li>
+        </ol>
+      </div>
+      <footer class="slide-foot"><span>Thank you — happy to take questions.</span><span>20</span></footer>
+    </section>
+
+  </div>
+
+  <nav class="toolbar" aria-label="Slide controls" hidden>
+    <div class="toolbar-left">
+      <button type="button" id="contents" aria-haspopup="dialog">Contents</button>
+      <progress class="progress" id="progress" max="20" value="1"></progress>
+    </div>
+    <div class="toolbar-left">
+      <button type="button" id="back" aria-label="Previous slide">←</button>
+      <span class="counter" id="counter">1 / 20</span>
+      <button type="button" id="next" aria-label="Next slide">→</button>
+    </div>
+    <div class="toolbar-right">
+      <button type="button" id="fullscreen" hidden>Full screen</button>
+    </div>
+  </nav>
+</main>
+
+<dialog id="slide-menu" aria-labelledby="contents-title">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <h2 id="contents-title" style="font-size:20px">Contents</h2>
+    <button type="button" id="close-contents">✕</button>
+  </div>
+  <ol id="slide-list"></ol>
+</dialog>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll(".slide")];
+  const back = document.getElementById("back");
+  const next = document.getElementById("next");
+  const counter = document.getElementById("counter");
+  const progress = document.getElementById("progress");
+  const menu = document.getElementById("slide-menu");
+  const list = document.getElementById("slide-list");
+  const fullscreen = document.getElementById("fullscreen");
+  let current = 0;
+  let currentStep = 0;
+
+  function stepsOf(slide) {
+    return [...slide.querySelectorAll("[data-step]")].sort((a, b) => Number(a.dataset.step) - Number(b.dataset.step));
+  }
+
+  function applySteps(slide, step) {
+    stepsOf(slide).forEach((el, idx) => el.classList.toggle("is-visible", idx < step));
+  }
+
+  function show(index, updateHash = false, step = 0) {
+    current = Math.min(slides.length - 1, Math.max(0, index));
+    const slideSteps = stepsOf(slides[current]);
+    currentStep = Math.min(slideSteps.length, Math.max(0, step));
+    slides.forEach((s, i) => {
+      s.hidden = i !== current;
+      const b = list.children[i].firstElementChild;
+      if (i === current) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+    applySteps(slides[current], currentStep);
+    back.disabled = current === 0 && currentStep === 0;
+    next.disabled = current === slides.length - 1 && currentStep === slideSteps.length;
+    counter.textContent = (current + 1) + " / " + slides.length + (slideSteps.length ? " · " + currentStep + "/" + slideSteps.length : "");
+    progress.value = current + 1;
+    if (updateHash) history.replaceState(null, "", "#" + slides[current].id);
+  }
+
+  function advance() {
+    const total = stepsOf(slides[current]).length;
+    if (currentStep < total) show(current, false, currentStep + 1);
+    else if (current < slides.length - 1) show(current + 1, true, 0);
+  }
+
+  function retreat() {
+    if (currentStep > 0) show(current, false, currentStep - 1);
+    else if (current > 0) show(current - 1, true, stepsOf(slides[current - 1]).length);
+  }
+
+  slides.forEach((s, i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = String(i + 1).padStart(2, "0") + " · " + s.querySelector("h1, h2").textContent.trim();
+    b.addEventListener("click", () => { menu.close(); show(i, true, stepsOf(s).length); });
+    li.append(b);
+    list.append(li);
+  });
+
+  back.addEventListener("click", retreat);
+  next.addEventListener("click", advance);
+  document.getElementById("contents").addEventListener("click", () => menu.showModal());
+  document.getElementById("close-contents").addEventListener("click", () => menu.close());
+  window.addEventListener("hashchange", () => {
+    const idx = slides.findIndex(s => "#" + s.id === location.hash);
+    show(idx < 0 ? 0 : idx, false, 0);
+  });
+  fullscreen.hidden = !document.fullscreenEnabled;
+  fullscreen.addEventListener("click", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+  document.addEventListener("keydown", e => {
+    if (menu.open || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); advance(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); retreat(); }
+    else if (e.key === "PageDown") { e.preventDefault(); show(current + 1, true, 0); }
+    else if (e.key === "PageUp") { e.preventDefault(); show(current - 1, true, 0); }
+  });
+
+  document.body.classList.add("enhanced");
+  document.querySelector(".toolbar").hidden = false;
+  const idx = slides.findIndex(s => "#" + s.id === location.hash);
+  show(idx < 0 ? 0 : idx, false, 0);
+})();
+</script>
+</body>
+</html>
