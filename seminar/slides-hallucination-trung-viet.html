@@ -408,7 +408,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
           <img src="assets/fig2-benkirane2024.png" alt="Figure 2 from Benkirane et al. (2024): MCC across HRL and LRL groups for 13 methods" style="width:100%;height:auto;display:block;max-height:21cqw;object-fit:contain">
         </figure>
         <div class="clean-rows" data-step="1">
-          <div><span class="label">High-Resource (8 dirs)</span><span><code>Llama3-70B</code> averages <strong>0.63 MCC</strong> vs. <code>BLASER-QE</code> 0.46. On <strong>Chinese</strong> (Fig. 15): <code>EN→ZH</code> <strong>0.78</strong> (<code>Llama3-70B</code> &amp; <code>GPT emb</code>) vs. 0.31; <code>ZH→EN</code> <strong>0.65</strong> (<code>SONAR</code>).</span></div>
+          <div><span class="label">High-Resource (8 dirs)</span><span><code>Llama3-70B</code> averages <strong>0.63 MCC</strong> vs. <code>BLASER-QE</code> 0.46; embeddings (<code>GPT emb</code>, <code>SONAR</code>) also beat <code>BLASER-QE</code>.</span></div>
           <div><span class="label">Low-Resource (8 dirs)</span><span>All detectors drop below 0.35. <code>Claude Sonnet</code> leads LLMs (+0.03 MCC); on <code>ES↔YO</code>, <code>Opus</code> scores <strong>0.28</strong> vs. <code>BLASER-QE</code> 0.11.</span></div>
           <div><span class="label">Limits &amp; lesson</span><span>Sentence-level binary labels do not locate spans or repair errors; tuning on <code>DE↔EN</code> alone limits LRL generalization.</span></div>
         </div>
@@ -470,7 +470,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         <h2>Large gains on low-resource pairs, trade-off on high-resource</h2>
         <div class="cols-60-40">
           <svg class="diagram" viewBox="0 0 430 235">
-            <text x="5" y="16" font-size="13" font-weight="700">M2M-100 severe errors: chrF2 &lt; 10 (Table 3)</text>
+            <text x="5" y="16" font-size="13" font-weight="700">M2M-100 severe errors (chrF2 &lt; 10)</text>
             <rect x="10" y="28" width="11" height="11" fill="#9ca3af"/><text x="26" y="38" font-size="11.5">Baseline</text>
             <rect x="105" y="28" width="11" height="11" fill="#0b46c4"/><text x="121" y="38" font-size="11.5">C<tspan dy="3" font-size="8.5">src+lang</tspan></text>
 
@@ -532,16 +532,16 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
               <text x="36" y="65" text-anchor="end" font-size="9.5" class="t-muted">5%</text>
               <text x="36" y="98" text-anchor="end" font-size="9.5" class="t-muted">0%</text>
               <text x="45" y="112" font-size="9.5" class="t-muted">λ=0</text>
-              <text x="135" y="112" font-size="9.5" class="t-muted">0.3</text>
-              <text x="235" y="112" font-size="9.5" class="t-blue">0.7</text>
+              <text x="126" y="112" font-size="9.5" class="t-muted">0.3</text>
+              <text x="238" y="112" font-size="9.5" class="t-blue">0.7</text>
               <text x="292" y="112" font-size="9.5" class="t-muted">0.9</text>
               <!-- 7B 0-shot (~9% -> ~2%) -->
-              <polyline points="48,35 142,60 242,84 300,87" fill="none" stroke="#dc2626" stroke-width="2"/>
-              <!-- 13B 1-shot (~6% -> ~0%) -->
-              <polyline points="48,56 142,74 242,96 300,97" fill="none" stroke="#0b46c4" stroke-width="2"/>
+              <polyline points="48,35 132,60 244,84 300,87" fill="none" stroke="#dc2626" stroke-width="2"/>
+              <!-- 13B 0-shot (~7.5% -> ~1%) -->
+              <polyline points="48,45 132,67 244,91 300,92" fill="none" stroke="#0b46c4" stroke-width="2"/>
               <!-- Legend -->
               <line x1="322" y1="42" x2="340" y2="42" stroke="#dc2626" stroke-width="2"/><text x="345" y="45" font-size="9.5">7B (0-shot)</text>
-              <line x1="322" y1="60" x2="340" y2="60" stroke="#0b46c4" stroke-width="2"/><text x="345" y="63" font-size="9.5">13B (1-shot)</text>
+              <line x1="322" y1="60" x2="340" y2="60" stroke="#0b46c4" stroke-width="2"/><text x="345" y="63" font-size="9.5">13B (0-shot)</text>
               <text x="322" y="84" font-size="9" class="t-muted">λ&gt;0.7 hurts</text>
               <text x="322" y="95" font-size="9" class="t-muted">chrF2/BLEU</text>
             </svg>
