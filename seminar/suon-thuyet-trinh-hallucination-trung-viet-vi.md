@@ -64,7 +64,7 @@
 ### Slide 10. Thử nghiệm bóc tách, LLM & Giới hạn thực tế (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Chỉ bảng `Table 5` bên trái, rồi bấm `→` hiện 3 dòng bên phải.
 
-**Lời nói** · Từ sự phân hóa đó, tác giả kiểm tra thêm chi phí tối thiểu và khả năng chạy trên LLM. Ở `Table 5`, chỉ dùng **1 câu tương phản ngẫu nhiên** đã thu được hầu hết mức cải thiện (`+1,34 chrF2`), tăng lên 2–3 câu chỉ thêm `0,1`. *(Bước 1)* Tuy nhiên, phần thử nghiệm trên LLM mới chỉ kiểm tra nhánh chống sai ngôn ngữ trên `Llama-2` cho Anh–Đức và Anh–Pháp. Nhìn chung, phương pháp này chạy song song cho **mọi câu** nên tốn độ trễ, cần truy cập xác suất token và làm giảm nhẹ câu sạch. *Chuyển ý:* Để khắc phục nhược điểm độ trễ lúc suy luận, bạn Tôn sẽ trình bày **trục 3: Can thiệp lúc huấn luyện** của Tang và cộng sự (2025).
+**Lời nói** · Từ sự phân hóa đó, tác giả kiểm tra thêm chi phí tối thiểu và khả năng chạy trên LLM. Ở `Table 5`, chỉ dùng **1 câu tương phản ngẫu nhiên** đã thu được hầu hết mức cải thiện (`+1,34 chrF2`), tăng lên 2–3 câu chỉ thêm `0,1`. *(Bước 1)* Trên LLM (`Figure 2` bên trái), họ thử nghiệm nhánh chống sai ngôn ngữ trên `Llama-2 Chat` cho Anh–Đức và Anh–Pháp, giúp giảm tỷ lệ dịch lạc ngôn ngữ từ **~6–9% xuống 0–2%** khi tăng `λ_lang` tới `0,7`. Nhìn chung, phương pháp này chạy song song cho **mọi câu** nên tốn độ trễ, cần truy cập xác suất token và làm giảm nhẹ câu sạch. *Chuyển ý:* Để khắc phục nhược điểm độ trễ lúc suy luận, bạn Tôn sẽ trình bày **trục 3: Can thiệp lúc huấn luyện** của Tang và cộng sự (2025).
 
 ---
 

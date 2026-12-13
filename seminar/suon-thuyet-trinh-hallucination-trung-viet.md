@@ -64,7 +64,7 @@
 ### Slide 10. Ablation, LLM proof of concept, and practical limits (1 step)
 **On screen** · Point to Table 5 on the left, then reveal the right-hand notes.
 
-**Say** · Following that resource split, the authors check minimal compute and LLM applicability. Table 5 shows that a single random contrastive sentence captures almost the entire gain (+1.34 chrF2), with 2 or 3 inputs adding only +0.1. *(Step 1)* On LLMs, they only tested language-contrastive decoding on Llama-2 for English-to-German and French. Overall, contrastive decoding runs parallel passes on every sentence, requires token-logit access, and slightly hurts clean high-resource drafts. *Handover:* To avoid inference-time latency, Speaker 3 will now cover **Track 3: Training-time optimization** in Tang et al. (2025).
+**Say** · Following that resource split, the authors check minimal compute and LLM applicability. Table 5 shows that a single random contrastive sentence captures almost the entire gain (+1.34 chrF2), with 2 or 3 inputs adding only +0.1. *(Step 1)* On LLMs (Figure 2, bottom-left), they tested language-contrastive decoding on Llama-2 Chat for English-to-German and French, cutting off-target rates from **~6–9% down to 0–2%** up to `λ_lang = 0.7`. Overall, contrastive decoding runs parallel passes on every sentence, requires token-logit access, and slightly hurts clean high-resource drafts. *Handover:* To avoid inference-time latency, Speaker 3 will now cover **Track 3: Training-time optimization** in Tang et al. (2025).
 
 ---
 

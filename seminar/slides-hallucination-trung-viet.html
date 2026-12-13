@@ -514,18 +514,41 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
       <div class="slide-main">
         <h2>Ablation, LLM proof of concept, and practical limits</h2>
         <div class="cols-2">
-          <table class="acad">
-            <thead><tr><th>M2M-100 Ablation (Table 5)</th><th class="num-col">chrF2</th><th class="num-col">spBLEU</th></tr></thead>
-            <tbody>
-              <tr><td>Baseline</td><td class="num-col">38.97</td><td class="num-col">16.40</td></tr>
-              <tr class="blue-hl"><td><span class="math">C<sub>src</sub></span> (1 random input)</td><td class="num-col">40.31</td><td class="num-col">16.60</td></tr>
-              <tr><td><span class="math">C<sub>src</sub></span> (2 random inputs)</td><td class="num-col">40.39</td><td class="num-col">16.68</td></tr>
-              <tr><td><span class="math">C<sub>src</sub></span> (3 random inputs)</td><td class="num-col">40.41</td><td class="num-col">16.67</td></tr>
-            </tbody>
-          </table>
+          <div style="display:flex; flex-direction:column; gap:1cqw;">
+            <table class="acad">
+              <thead><tr><th>M2M-100 Ablation (Table 5)</th><th class="num-col">chrF2</th><th class="num-col">spBLEU</th></tr></thead>
+              <tbody>
+                <tr><td>Baseline</td><td class="num-col">38.97</td><td class="num-col">16.40</td></tr>
+                <tr class="blue-hl"><td><span class="math">C<sub>src</sub></span> (1 random input)</td><td class="num-col">40.31</td><td class="num-col">16.60</td></tr>
+                <tr><td><span class="math">C<sub>src</sub></span> (2 random inputs)</td><td class="num-col">40.39</td><td class="num-col">16.68</td></tr>
+                <tr><td><span class="math">C<sub>src</sub></span> (3 random inputs)</td><td class="num-col">40.41</td><td class="num-col">16.67</td></tr>
+              </tbody>
+            </table>
+            <svg class="diagram" viewBox="0 0 420 128" style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:4px;">
+              <text x="12" y="16" font-size="11.5" font-weight="700">Llama-2 Chat En→De off-target rate (Fig. 2)</text>
+              <line x1="42" y1="28" x2="42" y2="98" stroke="#9ca3af" stroke-width="1"/>
+              <line x1="42" y1="98" x2="310" y2="98" stroke="#9ca3af" stroke-width="1"/>
+              <text x="36" y="33" text-anchor="end" font-size="9.5" class="t-muted">10%</text>
+              <text x="36" y="65" text-anchor="end" font-size="9.5" class="t-muted">5%</text>
+              <text x="36" y="98" text-anchor="end" font-size="9.5" class="t-muted">0%</text>
+              <text x="45" y="112" font-size="9.5" class="t-muted">λ=0</text>
+              <text x="135" y="112" font-size="9.5" class="t-muted">0.3</text>
+              <text x="235" y="112" font-size="9.5" class="t-blue">0.7</text>
+              <text x="292" y="112" font-size="9.5" class="t-muted">0.9</text>
+              <!-- 7B 0-shot (~9% -> ~2%) -->
+              <polyline points="48,35 142,60 242,84 300,87" fill="none" stroke="#dc2626" stroke-width="2"/>
+              <!-- 13B 1-shot (~6% -> ~0%) -->
+              <polyline points="48,56 142,74 242,96 300,97" fill="none" stroke="#0b46c4" stroke-width="2"/>
+              <!-- Legend -->
+              <line x1="322" y1="42" x2="340" y2="42" stroke="#dc2626" stroke-width="2"/><text x="345" y="45" font-size="9.5">7B (0-shot)</text>
+              <line x1="322" y1="60" x2="340" y2="60" stroke="#0b46c4" stroke-width="2"/><text x="345" y="63" font-size="9.5">13B (1-shot)</text>
+              <text x="322" y="84" font-size="9" class="t-muted">λ&gt;0.7 hurts</text>
+              <text x="322" y="95" font-size="9" class="t-muted">chrF2/BLEU</text>
+            </svg>
+          </div>
           <div class="clean-rows" data-step="1">
             <div><span class="label">1 vs. 3 inputs</span><span>A single random contrastive sentence captures almost the entire gain (+1.34 chrF2).</span></div>
-            <div><span class="label">LLM test</span><span>Only tested <em>language-contrastive</em> decoding on <code>Llama-2 Chat</code> for <code>En→De/Fr</code> (4-bit greedy); reduces off-target rate up to <span class="math">λ<sub>lang</sub> ≤ 0.7</span>.</span></div>
+            <div><span class="label">LLM test</span><span>Tested <em>language-contrastive</em> decoding on <code>Llama-2 Chat</code> for <code>En→De/Fr</code> (4-bit greedy): cuts off-target rate from <strong>~6–9% → 0–2%</strong> up to <span class="math">λ<sub>lang</sub> ≤ 0.7</span> (Fig. 2).</span></div>
             <div><span class="label">Limits</span><span>Runs parallel passes on <strong>every sentence</strong>, hurts clean high-resource pairs, and requires token-logit access.</span></div>
           </div>
         </div>
