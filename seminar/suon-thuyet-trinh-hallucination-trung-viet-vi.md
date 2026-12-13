@@ -44,7 +44,7 @@
 ### Slide 06. Ba kiến trúc phát hiện không cần bản tham chiếu (bấm hiệu ứng 3 bước)
 **Trên màn hình** · Bấm `→` mở lần lượt 3 nhánh từ trên xuống.
 
-**Lời nói** · Trên cùng thiết lập nhị phân và thước đo MCC đó, Benkirane và cộng sự đưa ba nhóm kiến trúc vào thử nghiệm — tất cả đều chỉ nhận `(câu nguồn, bản dịch)` mà không cần bản tham chiếu. *(Bước 1)* Mốc SOTA cũ là **BLASER 2.0-QE**, chấm điểm chất lượng liên tục. *(Bước 2)* Nhóm thứ hai là 4 mô hình **Embedding đa ngôn ngữ** (`SONAR`, OpenAI, `Cohere`, `Mistral`): mã hóa riêng nguồn và dịch; nếu bản dịch bịa thêm nghĩa thì vector sẽ lệch nguồn, kéo độ tương đồng cosin xuống dưới ngưỡng `τ`, nên sẽ bị gắn cờ. Đáng chú ý là tác giả chỉ chốt một ngưỡng `τ` duy nhất trên tập dev Đức–Anh (`n = 301`) rồi áp thẳng sang 16 hướng kiểm thử còn lại chứ không tinh chỉnh riêng từng ngôn ngữ. *(Bước 3)* Nhóm thứ ba là 8 **LLM không tinh chỉnh** (`temperature = 0`), hỏi thẳng nhãn 0/1 — tác giả cũng ghi chú trong bài báo rằng `Llama3-8B` bị loại vì mô hình cỡ 8B không hiểu ổn định yêu cầu chấm.
+**Lời nói** · Trên cùng thiết lập nhị phân và thước đo MCC đó, Benkirane và cộng sự đưa ba nhóm kiến trúc vào thử nghiệm — tất cả đều chỉ nhận `(câu nguồn, bản dịch)` mà không cần bản tham chiếu. *(Bước 1)* Mốc SOTA cũ là **BLASER 2.0-QE**, chấm điểm chất lượng liên tục. *(Bước 2)* Nhóm thứ hai là 4 mô hình **Embedding đa ngôn ngữ** (`SONAR`, OpenAI, `Cohere`, `Mistral`): mã hóa riêng nguồn và dịch; nếu bản dịch bịa thêm nghĩa thì vector sẽ lệch nguồn, kéo độ tương đồng cosin xuống dưới ngưỡng `τ`, nên sẽ bị gắn cờ. Đáng chú ý là tác giả chỉ chốt một ngưỡng `τ` duy nhất trên tập dev Đức–Anh (`n = 301`) rồi áp thẳng sang 16 hướng kiểm thử còn lại chứ không tinh chỉnh riêng từng ngôn ngữ. *(Bước 3)* Nhóm thứ ba là 8 **LLM không tinh chỉnh** (`temperature = 0`), hỏi thẳng nhãn 0/1 — trong thiết lập này, `Llama3-8B` bị loại vì hiểu kém yêu cầu chấm của tác vụ.
 
 ### Slide 07. Kết quả phát hiện trên cặp giàu & ít tài nguyên (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Chỉ hình gốc `Figure 2` phía trên, rồi bấm `→` hiện 3 dòng tóm tắt phía dưới.
@@ -59,7 +59,7 @@
 ### Slide 09. Kết quả theo nhóm tài nguyên (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Chỉ biểu đồ `Table 3` bên trái, rồi bấm `→` hiện 3 dòng tóm tắt bên phải.
 
-**Lời nói** · Khi áp dụng cơ chế giải mã tương phản đó lên `M2M-100` và `SMaLL-100` qua 57 chiều `Flores-101`, kết quả phân hóa rất rõ theo mức tài nguyên. *(Bước 1)* Ở đây, `chrF2` đo độ trùng khớp ký tự–từ với bản dịch chuẩn, và `chrF2 < 10` đánh dấu các câu dịch hỏng hoàn toàn (lỗi nặng). Nhóm ít tài nguyên (`LRL X-branch`) hưởng lợi lớn nhất: tỷ lệ lỗi nặng giảm từ **13,0% xuống 2,0%** và điểm dịch tăng `+3,3 chrF2`, còn lỗi lặp **TNG** giảm 75–92% trên toàn tập. Ngược lại, nhóm giàu tài nguyên vốn đã sạch (`0,0%` lỗi nặng) nên chịu mức phạt đồng loạt lại bị tụt nhẹ `−0,6 chrF2` (`61,3 → 60,7`, Table 1).
+**Lời nói** · Khi áp dụng cơ chế giải mã tương phản đó lên `M2M-100` và `SMaLL-100` qua 57 chiều `Flores-101`, kết quả phân hóa rất rõ theo mức tài nguyên. *(Bước 1)* Ở đây, `chrF2` đo độ trùng khớp **character n-gram** (`nw = 0`, không dùng word n-gram), và ngưỡng `chrF2 < 10` chỉ là **chỉ báo thô (proxy)** cho các bản dịch lỗi nặng hoặc lạc ngôn ngữ — không phải nhãn ảo giác do người gán. Nhóm ít tài nguyên (`LRL X-branch`) hưởng lợi lớn nhất: tỷ lệ `chrF2 < 10` giảm từ **13,0% xuống 2,0%** và điểm dịch tăng `+3,3 chrF2`, còn lỗi lặp **TNG** giảm 75–92% trên toàn tập. Ngược lại, nhóm giàu tài nguyên vốn đã sạch (`0,0%` lỗi nặng) nên chịu mức phạt đồng loạt lại bị tụt nhẹ `−0,6 chrF2` (`61,3 → 60,7`, Table 1).
 
 ### Slide 10. Thử nghiệm bóc tách, LLM & Giới hạn thực tế (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Chỉ bảng `Table 5` bên trái, rồi bấm `→` hiện 3 dòng bên phải.
@@ -79,17 +79,17 @@
 ### Slide 12. Bước sửa hậu kỳ & Vai trò của LaBSE (Step 3) (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Chỉ bảng `Tables 3 & 14` bên trái, rồi bấm `→` hiện 2 dòng giải thích bên phải.
 
-**Lời nói** · Bước 3 tạo bản sửa sạch bằng cách nào? `Table 3` so sánh các chiến lược trên tập dev chứa lỗi. *(Bước 1)* Việc lấy mẫu 40 ứng viên bằng *Epsilon sampling* (`ε = 0,02`) hiệu quả vì các câu bị ảo giác rất không ổn định giữa các lần sinh, nên trong 40 ứng viên sẽ có bản dịch sạch. Sau đó `LaBSE` xếp hạng lại 40 ứng viên theo độ khớp nghĩa với câu nguồn, đạt tỷ lệ sửa **99,6%**, vượt qua cả COMET và chrF. Lưu ý ở đây `LaBSE` đóng vai trò **xếp hạng lại ứng viên**, khác với việc dùng làm cổng lọc đầu vào.
+**Lời nói** · Bước 3 tạo bản sửa sạch bằng cách nào? `Table 3` so sánh các chiến lược trên tập dev chứa lỗi. *(Bước 1)* Nhóm tác giả dùng **Epsilon sampling** (`ε = 0,02`): ở mỗi bước sinh token, chỉ giữ lại các token có xác suất `p ≥ 0,02` rồi mới lấy mẫu 40 ứng viên. Cách lọc đuôi xác suất thấp này vừa chặn bớt token rác, vừa đủ đa dạng để bản dịch sạch xuất hiện trong 40 ứng viên. Sau đó `LaBSE` xếp hạng lại 40 ứng viên theo độ khớp nghĩa với câu nguồn, đạt tỷ lệ sửa **99,6%**, vượt qua COMET và chrF. Lưu ý ở đây `LaBSE` đóng vai trò **xếp hạng lại ứng viên**, khác với việc dùng làm cổng lọc đầu vào.
 
 ### Slide 13. Scaled CPO và trộn dữ liệu chất lượng chung (bấm hiệu ứng 3 bước)
-**Trên màn hình** · Chỉ công thức mất mát, rồi bấm `→` mở lần lượt 3 dòng bên dưới.
+**Trên màn hình** · Chỉ hai phương trình (Eq. 7–8) và chú giải ký hiệu, rồi bấm `→` mở lần lượt 3 dòng bên dưới.
 
-**Lời nói** · Bước 4 huấn luyện bằng hàm mất mát Scaled CPO. *(Bước 1)* Thành phần `L′_P` đẩy mô hình rời xa bản lỗi `y_d` về phía bản sạch `y_p`, có trọng số tỷ lệ theo khoảng cách chất lượng thực tế. *(Bước 2)* Thành phần `L_NLL` giữ độ trôi chảy trên `y_p` — nếu chỉ dùng `L′_P` đơn lẻ mô hình bị sụp đổ (`3,556% HR`, Table 6). *(Bước 3)* Và nếu chỉ học trên cặp ảo giác (`M_p`), điểm COMET trên WMT'23 bị tụt `1,0` điểm (`81,8 → 80,8`), nên tác giả trộn thêm dữ liệu ưu tiên chung `D_alma` (`M_{p+a}`) để giữ COMET ở `81,6`.
+**Lời nói** · Bước 4 huấn luyện bằng hàm mất mát Scaled CPO gồm hai phương trình. *(Bước 1)* Trong **Eq. 7**, phần mở rộng `β log[φ(x, y_p) / φ(x, y_d)]` được cộng **trực tiếp vào bên trong hàm sigmoid** của loss ưu tiên `L′_P`, giúp cân trọng số từng cặp theo mức chênh lệch chất lượng giữa bản sạch `y_p` và bản lỗi `y_d`. *(Bước 2)* Sang **Eq. 8**, `L′_P` mới được cộng thêm `L_NLL` để giữ độ trôi chảy trên `y_p` — nếu chỉ dùng `L′_P` đơn lẻ mô hình bị sụp đổ (`3,556% HR`, Table 6). *(Bước 3)* Và nếu chỉ học trên cặp ảo giác (`M_p`), điểm COMET trên WMT'23 bị tụt `1,0` điểm (`81,8 → 80,8`), nên tác giả trộn thêm dữ liệu ưu tiên chung `D_alma` (`M_{p+a}`) để giữ COMET ở `81,6`.
 
 ### Slide 14. Giảm 96% ảo giác nhưng chi phí ngoại tuyến rất lớn
-**Trên màn hình** · Đi qua 4 dòng bảng `Tables 4 & 6`.
+**Trên màn hình** · Chỉ tách rõ hai bảng: Kết quả test `Table 4` (trái) và Phép bóc tách trên dev `Table 6` (phải), cùng khung chi phí bên dưới.
 
-**Lời nói** · Kết quả trên tập kiểm thử rất ấn tượng: Scaled CPO giảm **96% tỷ lệ ảo giác** (từ `0,127%` xuống `0,005%`), vượt xa SFT (`0,078%`), giữ nguyên COMET `81,6` và không tốn thêm thời gian suy luận. Tuy nhiên Phụ lục B và phần Limitations nêu rõ cái giá phải trả: lọc dữ liệu tốn khoảng **1.150 giờ GPU V100**, huấn luyện cần **8 GPU H100**, phụ thuộc bộ lọc ngoài `BLASER 2.0-QE` và mới chỉ đánh giá cho chiều từ tiếng Anh đi.
+**Lời nói** · Ta cần tách rõ hai phép đánh giá trên slide này. Ở bảng trái trên **tập kiểm thử (Table 4)**, `Scaled CPO + ALMA` giảm **96% tỷ lệ ảo giác** (từ `0,127%` xuống `0,005%`) và giữ nguyên COMET `81,6` với độ trễ suy luận bằng 0. Còn ở bảng phải là **phép bóc tách trên tập dev (Table 6)** để so sánh các biến thể hàm mất mát: `L′_CPO` (`0,005%`) vượt trội so với chỉ dùng `SFT` (`0,078%`) hay chỉ dùng preference loss (`3,556%`). Tuy nhiên cái giá ngoại tuyến rất nặng: lọc dữ liệu tốn **~1.150 giờ GPU V100**, huấn luyện cần **8 GPU H100**, phụ thuộc `BLASER 2.0-QE` và mới đánh giá chiều từ tiếng Anh đi.
 
 ### Slide 15. Tổng hợp bài học qua 3 phương pháp (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Đi qua 3 dòng bảng tổng hợp, rồi bấm `→` hiện khung rút ra cho đồ án.
@@ -114,12 +114,12 @@
 ### Slide 18. Phạm vi kiểm chứng và tiêu chí thành công
 **Trên màn hình** · Đi qua 3 dòng: Phạm vi & đối chứng, Tiêu chí thắng, Tính kiểm chứng được.
 
-**Lời nói** · Nhóm giới hạn phạm vi ở dịch câu đơn Trung → Việt bằng suy luận trên `Qwen2.5-3B-Instruct` trên Kaggle 2× T4, so sánh bản gốc 1 lượt với dịch lại/sửa trực tiếp và sửa có đối chiếu nguồn trên cùng các câu bị gắn cờ. Tiêu chí thắng là giảm tỷ lệ ảo giác (theo dõi song song lỗi bỏ sót, lỗi mới và rò chữ Hán) mà không làm giảm `chrF++` hay `COMET-22`. Theo bài học từ HAT (2026) và lưu ý cỡ mô hình 8B của Benkirane, nhóm dùng giám khảo LLM đủ mạnh khác họ mô hình dịch xuất kèm đoạn lỗi và lý do, có 2 người đọc song ngữ kiểm chéo. Nếu đợt thử trên dev có tỷ lệ ảo giác dưới 5%, nhóm sẽ bổ sung mô hình yếu hơn hoặc tập câu nhiễu trước khi khóa test.
+**Lời nói** · Nhóm giới hạn phạm vi ở dịch câu đơn Trung → Việt bằng suy luận trên `Qwen2.5-3B-Instruct` trên Kaggle 2× T4, so sánh bản gốc 1 lượt với dịch lại/sửa trực tiếp và sửa có đối chiếu nguồn trên cùng các câu bị gắn cờ. Tiêu chí thắng là giảm tỷ lệ ảo giác (theo dõi song song lỗi bỏ sót, lỗi mới và rò chữ Hán) mà không làm giảm `chrF++` hay `COMET-22`. Theo bài học từ HAT (2026) và lưu ý loại `Llama3-8B` của Benkirane, nhóm dùng giám khảo LLM đủ mạnh khác họ mô hình dịch xuất kèm đoạn lỗi và lý do, có 2 người đọc song ngữ kiểm chéo. Nếu đợt thử trên dev có tỷ lệ ảo giác dưới 5%, nhóm sẽ bổ sung mô hình yếu hơn hoặc tập câu nhiễu trước khi khóa test.
 
-### Slide 19. Kết luận & Hướng phát triển (bấm hiệu ứng 3 bước)
-**Trên màn hình** · Bấm `→` mở từng dòng bài học → bước tiếp theo.
+### Slide 19. Kết luận: Những điều cốt lõi rút ra từ 3 nghiên cứu (bấm hiệu ứng 3 bước)
+**Trên màn hình** · Bấm `→` mở từng dòng tổng kết qua 3 trục: Detection → Decoding → Training.
 
-**Lời nói** · Tổng kết lại, ba bài báo đều dẫn tới các hướng mở rộng rõ ràng dựa trên lỗi quan sát được: *(Bước 1)* nếu bộ lọc embedding bỏ sót lỗi tinh vi thì nâng cấp lên `COMETKiwi`; *(Bước 2)* nếu giải mã tương phản hữu ích thì chỉ áp dụng chọn lọc trên câu bị gắn cờ; *(Bước 3)* và nếu bước sửa bằng prompt vẫn còn dư lỗi, khai thác cặp lỗi–sửa từ tập `VLSP train` để tinh chỉnh `LoRA-SFT` hoặc `CPO`.
+**Lời nói** · Tổng kết lại những gì ba nghiên cứu đã chứng minh và để ngỏ: *(Bước 1)* Về **Detection** (Benkirane, 2024), embedding và LLM lớn giúp gắn cờ lỗi ở nhóm giàu tài nguyên mà không cần bản tham chiếu, nhưng chưa định vị hay sửa được câu lỗi. *(Bước 2)* Về **Decoding** (Sennrich, 2024), giải mã tương phản giảm mạnh lỗi lặp mà không cần train, nhưng áp dụng đồng loạt gây tốn độ trễ và tụt nhẹ điểm câu sạch. *(Bước 3)* Về **Training** (Tang, 2025), Scaled CPO giảm 96% ảo giác với độ trễ test bằng 0, nhưng đẩy toàn bộ chi phí lọc và GPU về khâu ngoại tuyến. Như vậy, giảm ảo giác luôn là bài toán đánh đổi giữa độ phủ phát hiện, độ trễ suy luận và chi phí huấn luyện. Các hướng nâng cấp chi tiết cho đồ án nhóm xin trao đổi thêm ở phần Q&A.
 
 ### Slide 20. Tài liệu tham khảo
 **Trên màn hình** · Giữ nguyên trang tài liệu tham khảo khi trả lời Q&A.

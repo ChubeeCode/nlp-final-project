@@ -44,7 +44,7 @@
 ### Slide 06. Three reference-free detector architectures (3 steps)
 **On screen** · Reveal the three detector tracks top-to-bottom.
 
-**Say** · Using that binary setup and MCC metric, Benkirane et al. compare three reference-free architectures on `(source, translation)` pairs. *(Step 1)* The previous SOTA is BLASER 2.0-QE, which scores translation quality continuously. *(Step 2)* Second, four cross-lingual embeddings — SONAR, OpenAI text-embedding-3-large, Cohere Embed v3, and Mistral-embed — encode source and translation separately: when a translation hallucinates, its meaning drifts from the source and cosine similarity drops below threshold `τ`. Crucially, they tune `τ` once on the DE↔EN dev set (`n = 301`) and transfer that single threshold zero-shot to all 16 test directions. *(Step 3)* Third, eight zero-shot LLMs are prompted directly for a binary verdict — noting that Llama3-8B was excluded because an 8B model struggled to follow the task reliably.
+**Say** · Using that binary setup and MCC metric, Benkirane et al. compare three reference-free architectures on `(source, translation)` pairs. *(Step 1)* The previous SOTA is BLASER 2.0-QE, which scores translation quality continuously. *(Step 2)* Second, four cross-lingual embeddings — SONAR, OpenAI text-embedding-3-large, Cohere Embed v3, and Mistral-embed — encode source and translation separately: when a translation hallucinates, its meaning drifts from the source and cosine similarity drops below threshold `τ`. Crucially, they tune `τ` once on the DE↔EN dev set (`n = 301`) and transfer that single threshold zero-shot to all 16 test directions. *(Step 3)* Third, eight zero-shot LLMs are prompted directly for a binary verdict — noting that Llama3-8B was excluded for poor task understanding in this setup.
 
 ### Slide 07. Detection across High- & Low-Resource pairs (HalOmi) (1 step)
 **On screen** · Point to Figure 2 at the top, then reveal the 3-row summary below.
@@ -59,7 +59,7 @@
 ### Slide 09. Large gains on low-resource pairs, trade-off on high-resource (1 step)
 **On screen** · Point to the Table 3 chart on the left, then reveal the 3 summary rows on the right.
 
-**Say** · Applying this contrastive formula to M2M-100 and SMaLL-100 across 57 Flores-101 directions reveals a sharp resource split. *(Step 1)* Here, `chrF2` measures character–word overlap against the reference, and `chrF2 < 10` flags severely broken translations. Low-resource X-branch pairs see the largest gains, cutting severe errors from 13.0% to 2.0% and gaining +3.3 chrF2, while **TNG** oscillatory loops drop 75 to 92 percent overall. However, high-resource pairs already have 0.0% severe errors and lose −0.6 chrF2 (61.3 to 60.7, Table 1) under a uniform penalty.
+**Say** · Applying this contrastive formula to M2M-100 and SMaLL-100 across 57 Flores-101 directions reveals a sharp resource split. *(Step 1)* Here, `chrF2` measures character n-gram overlap (`nw = 0`, no word n-grams), and `chrF2 < 10` is a rough automatic proxy for severe defects or off-target outputs — not a human hallucination label. Low-resource X-branch pairs see the largest gains, cutting `chrF2 < 10` from 13.0% to 2.0% and gaining +3.3 chrF2, while **TNG** oscillatory loops drop 75 to 92 percent overall. However, high-resource pairs already have 0.0% severe defects and lose −0.6 chrF2 (61.3 to 60.7, Table 1) under a uniform penalty.
 
 ### Slide 10. Ablation, LLM proof of concept, and practical limits (1 step)
 **On screen** · Point to Table 5 on the left, then reveal the right-hand notes.
@@ -79,17 +79,17 @@
 ### Slide 12. How Tang et al. generate clean candidates (Step 3) (1 step)
 **On screen** · Point to the Table 3/14 comparison on the left, then reveal the two explanation rows on the right.
 
-**Say** · How does Step 3 repair flagged drafts offline? Table 3 compares sampling and selection strategies on the hallucinated dev set. *(Step 1)* Sampling 40 candidates with epsilon sampling (ε = 0.02) works because hallucinations vary across samples, giving clean translations room to appear. LaBSE then re-ranks those 40 candidates against the source, reaching a 99.6 percent mitigation rate — beating COMET and chrF utilities. Note that here LaBSE acts as a post-generation candidate re-ranker, not an input gate.
+**Say** · How does Step 3 repair flagged drafts offline? Table 3 compares sampling and selection strategies on the hallucinated dev set. *(Step 1)* In **epsilon sampling** (ε = 0.02), at each token step the sampler keeps only tokens with probability `p ≥ 0.02` before drawing 40 candidates — pruning low-probability noise while preserving enough diversity for clean translations to appear. LaBSE then re-ranks those 40 candidates against the source, reaching a 99.6 percent mitigation rate and beating COMET and chrF utilities. Note that here LaBSE acts as a post-generation candidate re-ranker, not an input gate.
 
 ### Slide 13. Scaled CPO and mixing general quality data (3 steps)
-**On screen** · Point to the loss formula, then reveal the three explanation rows.
+**On screen** · Point to Eq. 7 and Eq. 8 plus symbol key, then reveal the three explanation rows.
 
-**Say** · Step 4 trains on these preference triplets using Scaled CPO. *(Step 1)* The preference term `L′_P` pushes the model away from faulty `y_d` toward clean `y_p`, scaled by the actual quality gap. *(Step 2)* The NLL term `L_NLL` anchors fluency on `y_p` — Table 6 shows that `L′_P` alone collapses to 3.556% HR. *(Step 3)* Finally, training only on hallucination pairs drops WMT’23 COMET by 1.0 point (81.8 to 80.8), so mixing in general ALMA preference pairs recovers COMET to 81.6.
+**Say** · Step 4 trains on these preference triplets using Scaled CPO, defined in Equations 7 and 8. *(Step 1)* In Equation 7, the quality ratio `β log[φ(x, y_p) / φ(x, y_d)]` is added **inside the sigmoid** of the preference term `L′_P`, scaling each pair by the severity gap between clean `y_p` and faulty `y_d`. *(Step 2)* Equation 8 then adds `L_NLL` to anchor fluency on `y_p` — Table 6 shows that `L′_P` alone collapses to 3.556% HR. *(Step 3)* Finally, training only on hallucination pairs drops WMT’23 COMET by 1.0 point (81.8 to 80.8), so mixing in general ALMA preference pairs recovers COMET to 81.6.
 
 ### Slide 14. 96% hallucination reduction, but heavy offline compute
-**On screen** · Walk down the Table 4 & 6 comparison table.
+**On screen** · Point separately to the test table (Table 4, left) and dev ablation table (Table 6, right), then the compute box below.
 
-**Say** · On test sets, Scaled CPO cuts hallucination rate by 96 percent — from 0.127% down to 0.005%, outperforming SFT alone (0.078%) while keeping COMET at 81.6 and adding zero test-time latency. However, Appendix B and the Limitations section show the cost: mining rare hallucinations took about 1,150 V100 GPU hours, training used 8 H100 GPUs, the pipeline depends on BLASER 2.0-QE, and only English-to-X pairs were evaluated.
+**Say** · Let’s separate the test evaluation from the dev loss ablation on this slide. On the **test set (Table 4, left)**, Scaled CPO + ALMA cuts hallucination rate by 96 percent — from 0.127% down to 0.005% — while keeping COMET at 81.6 with zero test-time latency. On the **dev set (Table 6, right)**, the loss ablation shows full `L′_CPO` (0.005%) outperforming NLL/SFT alone (0.078%) and preference-only `L′_P` (3.556%). However, the offline cost is heavy: mining took about 1,150 V100 GPU hours, training used 8 H100 GPUs, the pipeline depends on BLASER 2.0-QE, and only English-to-X pairs were evaluated.
 
 ### Slide 15. What we learn across detection, decoding, and training (1 step)
 **On screen** · Walk down the 3-row synthesis table, then reveal the bottom takeaway box.
@@ -114,12 +114,12 @@
 ### Slide 18. What we will test and how we judge success
 **On screen** · Walk through Scope & baselines, Success criteria, and Auditability.
 
-**Say** · We evaluate sentence-level Zh→Vi inference on `Qwen2.5-3B-Instruct` on Kaggle 2× T4, comparing a 1-pass baseline against retranslation, direct rewriting, and source-guided revision on identical flagged IDs. Success means lower hallucination rate (tracking omissions, new errors, and Han leakage) without hurting `chrF++` or `COMET-22`. Following HAT (Chatterjee et al., 2026) and Benkirane’s 8B warning, we use a capable different-family LLM judge outputting span and rationale, cross-checked by two bilingual readers. If our dev pilot shows baseline HR below 5%, we add a weaker model or noisy subset before locking test.
+**Say** · We evaluate sentence-level Zh→Vi inference on `Qwen2.5-3B-Instruct` on Kaggle 2× T4, comparing a 1-pass baseline against retranslation, direct rewriting, and source-guided revision on identical flagged IDs. Success means lower hallucination rate (tracking omissions, new errors, and Han leakage) without hurting `chrF++` or `COMET-22`. Following HAT (Chatterjee et al., 2026) and Benkirane’s Llama3-8B exclusion, we use a capable different-family LLM judge outputting span and rationale, cross-checked by two bilingual readers. If our dev pilot shows baseline HR below 5%, we add a weaker model or noisy subset before locking test.
 
-### Slide 19. Key takeaways and error-driven next steps (3 steps)
-**On screen** · Reveal each `lesson → next step` row.
+### Slide 19. What the three papers establish—and leave open (3 steps)
+**On screen** · Reveal each track summary: Detection → Decoding → Training.
 
-**Say** · In conclusion, each paper points to a clear next step depending on what our held-out errors show: *(Step 1)* upgrading the gate to reference-free QE like COMETKiwi if embeddings miss subtle additions; *(Step 2)* applying contrastive decoding selectively on flagged sentences; or *(Step 3)* mining VLSP train pairs for LoRA-SFT or CPO if inference revision leaves residual errors.
+**Say** · To conclude, here is what the three papers establish and leave open: *(Step 1)* **Detection** (Benkirane, 2024) shows embeddings and large LLMs can flag HRL errors without references, but cannot localize spans or repair outputs. *(Step 2)* **Decoding** (Sennrich, 2024) cuts loops and severe defects without training, but runs on every input and slightly hurts clean HRLs. *(Step 3)* **Training** (Tang, 2025) achieves a 96% HR drop with zero test-time latency, but shifts heavy mining and GPU cost offline. Overall, mitigating hallucinations trades off detection coverage, inference latency, and offline training cost — and we can discuss future Zh→Vi project extensions during Q&A.
 
 ### Slide 20. References
 **On screen** · Leave the two-column references visible during Q&A.

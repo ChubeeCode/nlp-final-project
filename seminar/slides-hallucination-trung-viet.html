@@ -394,7 +394,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
           <text x="852" y="211" text-anchor="middle" font-size="13" class="t-blue">Binary verdict (0 / 1)</text>
           </g>
         </svg>
-        <p class="takeaway">Embeddings tune one threshold on DE↔EN (n=301); LLMs need &gt;8B scale (Llama3-8B failed).</p>
+        <p class="takeaway">Embeddings tune one threshold on DE↔EN (n=301); Llama3-8B was excluded for poor task understanding in this setup.</p>
       </div>
       <footer class="slide-foot"><span>Benkirane et al. (EMNLP 2024 Findings), Fig. 3.</span><span>6</span></footer>
     </section>
@@ -586,7 +586,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
             </tbody>
           </table>
           <div class="clean-rows" data-step="1">
-            <div><span class="label">Why n=40?</span><span>Hallucinations are unstable across samples; sampling 40 diverse candidates gives clean translations a high chance to appear.</span></div>
+            <div><span class="label">Epsilon (ε=0.02)</span><span>At each token step, prunes tail tokens with prob &lt; 0.02 and samples 40 candidates — giving clean translations room to appear.</span></div>
             <div><span class="label">Role of LaBSE</span><span><code>LaBSE</code> re-ranks candidates against the source <strong>after</strong> generation to pick the best repair <span class="math">y<sub>p</sub></span> (distinct from using LaBSE as an input gate).</span></div>
           </div>
         </div>
@@ -600,13 +600,22 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
       <div class="slide-head"><span class="kicker">3. Training-time · Tang et al. (NAACL 2025)</span><span class="section-tag">Optimization objective</span></div>
       <div class="slide-main">
         <h2>Scaled CPO and mixing general quality data</h2>
-        <div class="eq">
-          <span><i>L′</i><sub><span class="rm">CPO</span></sub> = <i>L</i><sub><span class="rm">NLL</span></sub>(<i>x</i>, <i>y</i><sub><i>p</i></sub>) + <i>L′</i><sub><i>P</i></sub>(<i>x</i>, <i>y</i><sub><i>p</i></sub>, <i>y</i><sub><i>d</i></sub>), &nbsp;<span class="rm">scaled by</span> <i>β</i> <span class="rm">log</span></span>
-          <span class="frac"><span class="num"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>p</i></sub>)</span><span class="den"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>d</i></sub>)</span></span>
+        <div class="eq" style="flex-direction:column; gap:.3em; padding:.65cqw 1.1cqw;">
+          <div style="display:flex; align-items:center; justify-content:center; gap:.28em; flex-wrap:wrap;">
+            <span><i>L</i><span class="pr">′</span><sub><i>P</i></sub> = −𝔼 [ <span class="rm">log</span> <i>σ</i> ( <i>β</i> <span class="rm">log</span></span>
+            <span class="frac"><span class="num"><i>π</i><sub><i>θ</i></sub>(<i>y</i><sub><i>p</i></sub><span class="bar">|</span><i>x</i>)</span><span class="den"><i>π</i><sub><i>θ</i></sub>(<i>y</i><sub><i>d</i></sub><span class="bar">|</span><i>x</i>)</span></span>
+            <span>+ <i>β</i> <span class="rm">log</span></span>
+            <span class="frac"><span class="num"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>p</i></sub>)</span><span class="den"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>d</i></sub>)</span></span>
+            <span>) ] <span class="rm" style="color:var(--muted); font-size:.82em;">(Eq. 7)</span></span>
+            <span style="margin-left:1em;"><i>L</i><span class="pr">′</span><sub><span class="rm">CPO</span></sub> = <i>L</i><span class="pr">′</span><sub><i>P</i></sub> + <i>L</i><sub><span class="rm">NLL</span></sub> <span class="rm" style="color:var(--muted); font-size:.82em;">(Eq. 8)</span></span>
+          </div>
+          <div style="font-family:var(--sans); font-size:.76em; color:var(--muted); font-style:normal;">
+            <span class="math">π<sub>θ</sub></span>: policy LLM · <span class="math">y<sub>p</sub>, y<sub>d</sub></span>: clean vs. faulty translation · <span class="math">φ</span>: quality score (HS or COMET) · <span class="math">β</span>: scaling weight
+          </div>
         </div>
         <div class="clean-rows">
-          <div data-step="1"><span class="label">Preference term <span class="math">L′<sub>P</sub></span></span><span>Pushes the model away from faulty <span class="math">y<sub>d</sub></span> toward clean <span class="math">y<sub>p</sub></span>, weighted by the actual quality gap (<span class="math">φ</span> = HS for hallucination pairs, COMET for ALMA pairs).</span></div>
-          <div data-step="2"><span class="label">NLL term <span class="math">L<sub>NLL</sub></span></span><span>Acts like supervised fine-tuning on <span class="math">y<sub>p</sub></span> to keep fluency; using <span class="math">L′<sub>P</sub></span> alone collapses (3.556% HR, Table 6).</span></div>
+          <div data-step="1"><span class="label">Scaling in <span class="math">L′<sub>P</sub></span></span><span>Quality gap <span class="math">β log[φ(x,y<sub>p</sub>)/φ(x,y<sub>d</sub>)]</span> sits <strong>inside the sigmoid</strong> of Eq. 7, weighting each pair by how severe the hallucination gap is.</span></div>
+          <div data-step="2"><span class="label">NLL term <span class="math">L<sub>NLL</sub></span></span><span>Added in Eq. 8 to anchor fluency on <span class="math">y<sub>p</sub></span>; using <span class="math">L′<sub>P</sub></span> alone collapses to 3.556% HR (Table 6).</span></div>
           <div data-step="3"><span class="label">Why mix <span class="math">D<sub>alma</sub></span>?</span><span>Training only on hallucination triplets (<span class="math">M<sub>p</sub></span>) drops WMT’23 COMET by <strong>−1.0</strong> (81.8 → 80.8); mixing <span class="math">D<sub>alma</sub></span> (<span class="math">M<sub>p+a</sub></span>) recovers COMET to <strong>81.6</strong>.</span></div>
         </div>
         <p class="takeaway">Combining quality-scaled preference loss with general translation pairs cuts hallucinations without sacrificing fluency.</p>
@@ -619,16 +628,30 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
       <div class="slide-head"><span class="kicker">3. Training-time · Tang et al. (NAACL 2025)</span><span class="section-tag">Results, cost &amp; limits</span></div>
       <div class="slide-main">
         <h2>96% hallucination reduction, but heavy offline compute</h2>
-        <table class="acad">
-          <thead><tr><th>Model (Tables 4 &amp; 6)</th><th class="num-col">Avg HR (%)</th><th class="num-col">WMT'23 COMET</th><th>Compute &amp; scope notes</th></tr></thead>
-          <tbody>
-            <tr><td>NLLB-3.3B</td><td class="num-col">1.743%</td><td class="num-col">75.9</td><td>Encoder–decoder baseline</td></tr>
-            <tr><td>ALMA-7B-R (Baseline)</td><td class="num-col">0.127%</td><td class="num-col">81.8</td><td>Mining <span class="math">D<sub>m</sub></span> took <strong>~1,150 V100 GPU hours</strong> (App. B)</td></tr>
-            <tr><td><span class="math">L<sub>NLL</sub></span> only / SFT (<span class="math">D<sub>m</sub><sup>dev</sup></span>)</td><td class="num-col">0.078%</td><td class="num-col">—</td><td>Table 6 ablation: weaker than Scaled CPO (0.005%)</td></tr>
-            <tr class="blue-hl"><td>Scaled CPO + ALMA (<span class="math">M<sub>p+a</sub></span>)</td><td class="num-col">0.005% (−96%)</td><td class="num-col">81.6</td><td>Trained on <strong>8× H100</strong> (&lt; 1 hr); <strong>En → X only</strong></td></tr>
-          </tbody>
-        </table>
-        <p class="takeaway">Zero test-time overhead comes at the price of ~1,150 V100 hours of offline mining, an external QE detector, and En→X scope.</p>
+        <div class="cols-2">
+          <table class="acad">
+            <thead><tr><th>Test set <span class="math">D<sub>m</sub><sup>test</sup></span> (Table 4)</th><th class="num-col">Avg HR (%)</th><th class="num-col">COMET</th></tr></thead>
+            <tbody>
+              <tr><td>NLLB-3.3B</td><td class="num-col">1.743%</td><td class="num-col">75.9</td></tr>
+              <tr><td>ALMA-7B-R (Baseline)</td><td class="num-col">0.127%</td><td class="num-col">81.8</td></tr>
+              <tr><td>Scaled CPO (<span class="math">M<sub>p</sub></span>)</td><td class="num-col">0.005%</td><td class="num-col">80.8</td></tr>
+              <tr class="blue-hl"><td>Scaled CPO + ALMA (<span class="math">M<sub>p+a</sub></span>)</td><td class="num-col">0.005% (−96%)</td><td class="num-col">81.6</td></tr>
+            </tbody>
+          </table>
+          <table class="acad">
+            <thead><tr><th>Loss ablation on <span class="math">D<sub>m</sub><sup>dev</sup></span> (Table 6)</th><th class="num-col">Avg HR (%)</th></tr></thead>
+            <tbody>
+              <tr><td>ALMA-7B-R (dev baseline)</td><td class="num-col">0.127%</td></tr>
+              <tr><td><span class="math">L′<sub>P</sub></span> only (preference only)</td><td class="num-col">3.556%</td></tr>
+              <tr><td><span class="math">L<sub>NLL</sub></span> only (SFT on repairs)</td><td class="num-col">0.078%</td></tr>
+              <tr class="blue-hl"><td><span class="math">L′<sub>CPO</sub></span> (<span class="math">M<sub>p</sub></span>, full loss)</td><td class="num-col">0.005%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="box">
+          <p><strong>Compute &amp; scope:</strong> Mining <span class="math">D<sub>m</sub></span> took <strong>~1,150 V100 GPU hours</strong> (App. B); CPO training used <strong>8× H100</strong> (&lt;1h); evaluated on <strong>En → X only</strong> with external <code>BLASER 2.0-QE</code>.</p>
+        </div>
+        <p class="takeaway">Test results (Table 4) and dev ablations (Table 6) confirm CPO beats SFT with zero test-time latency, at high offline cost.</p>
       </div>
       <footer class="slide-foot"><span>Tang et al. (2025), §5.2 (Table 4), §6.2 (Table 6), App. B, Limitations (p. 3419).</span><span>14</span></footer>
     </section>
@@ -641,7 +664,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         <table class="acad">
           <thead><tr><th>Method</th><th>Target &amp; stage</th><th>Key evidence</th><th>Main trade-off / untested gap</th></tr></thead>
           <tbody>
-            <tr><td><strong>Benkirane et al. (2024)</strong></td><td>Detection (post-MT)</td><td><code>Llama3-70B</code> 0.63 HRL MCC; <code>SONAR</code> 0.65 <code>ZH→EN</code></td><td>Detects only; 8B judges fail; HRL≠LRL.</td></tr>
+            <tr><td><strong>Benkirane et al. (2024)</strong></td><td>Detection (post-MT)</td><td><code>Llama3-70B</code> 0.63 HRL MCC; <code>SONAR</code> 0.65 <code>ZH→EN</code></td><td>Detects only; Llama3-8B excluded; HRL≠LRL.</td></tr>
             <tr><td><strong>Sennrich et al. (2024)</strong></td><td>Decoding-time</td><td>−67–83% chrF2&lt;10; −75–92% TNG loops</td><td>Parallel passes on all inputs; −0.6 chrF2 on HRL.</td></tr>
             <tr><td><strong>Tang et al. (2025)</strong></td><td>Training-time (CPO)</td><td>−96% HR (0.005%); LaBSE repair 99.6% MR</td><td>~1,150 V100h + 8× H100; En → X only.</td></tr>
           </tbody>
@@ -695,26 +718,26 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         <div class="clean-rows">
           <div><span class="label">Scope &amp; baselines</span><span>Sentence-level <code>Zh → Vi</code> via inference on <code>Qwen2.5-3B-Instruct</code>. Compare <strong>1-pass baseline</strong> vs. <strong>retranslation / direct edit</strong> vs. <strong>source-guided revision</strong> on identical flagged IDs.</span></div>
           <div><span class="label">Success criteria</span><span>Lower hallucination rate (tracked alongside omissions, newly introduced errors, and Han-character leakage) <strong>without</strong> degrading <code>chrF++</code> or <code>COMET-22</code>.</span></div>
-          <div><span class="label">Auditability</span><span>Following HAT (Chatterjee et al., 2026) and Benkirane’s 8B warning, use a capable different-family LLM judge outputting span + reason, cross-checked by two bilingual readers.</span></div>
+          <div><span class="label">Auditability</span><span>Following HAT (Chatterjee et al., 2026) and Benkirane’s Llama3-8B exclusion, use a capable different-family LLM judge outputting span + reason, cross-checked by two bilingual readers.</span></div>
         </div>
         <p class="takeaway">Dev pilot first: if baseline hallucination rate is &lt; 5%, we add a weaker model or noisy subset before locking test.</p>
       </div>
       <footer class="slide-foot"><span>Detailed prompts, JSON schema, and hardware plan are documented in the project report.</span><span>18</span></footer>
     </section>
 
-    <!-- SLIDE 19: CONCLUSION & FUTURE WORK -->
+    <!-- SLIDE 19: CONCLUSION -->
     <section class="slide" id="slide-19">
-      <div class="slide-head"><span class="kicker">Conclusion &amp; future work</span><span class="section-tag">Summary &amp; next steps</span></div>
+      <div class="slide-head"><span class="kicker">Conclusion</span><span class="section-tag">Core takeaways</span></div>
       <div class="slide-main">
-        <h2>Key takeaways and error-driven next steps</h2>
+        <h2>What the three papers establish—and leave open</h2>
         <div class="arrow-rows">
-          <div data-step="1"><span><strong>Detection</strong> (Benkirane) is cheap on HRLs, not enough alone</span><span style="color:var(--blue);font-weight:700">→</span><span>Upgrade gate to reference-free QE (<code>COMETKiwi</code>) if embedding misses subtle additions.</span></div>
-          <div data-step="2"><span><strong>Decoding</strong> (Sennrich) cuts loops, hurts clean HRLs</span><span style="color:var(--blue);font-weight:700">→</span><span>Apply contrastive decoding selectively only on flagged sentences.</span></div>
-          <div data-step="3"><span><strong>Training</strong> (Tang) cuts HR 96%, needs heavy compute</span><span style="color:var(--blue);font-weight:700">→</span><span>Mine <code>VLSP train</code> error–repair pairs for LoRA-SFT / CPO if inference revision leaves gaps.</span></div>
+          <div data-step="1"><span><strong>Detection</strong> (Benkirane, 2024)</span><span style="color:var(--blue);font-weight:700">→</span><span>Embeddings &amp; large LLMs flag HRL errors without references, <strong>but</strong> cannot locate spans or fix outputs.</span></div>
+          <div data-step="2"><span><strong>Decoding</strong> (Sennrich, 2024)</span><span style="color:var(--blue);font-weight:700">→</span><span>Contrastive rescoring cuts loops &amp; defects training-free, <strong>but</strong> runs on every input and slightly hurts clean HRLs.</span></div>
+          <div data-step="3"><span><strong>Training</strong> (Tang, 2025)</span><span style="color:var(--blue);font-weight:700">→</span><span>Scaled CPO cuts HR by 96% with zero test-time latency, <strong>but</strong> shifts heavy mining &amp; GPU cost offline.</span></div>
         </div>
-        <p class="takeaway">Starting with lightweight inference revision lets us measure real Zh → Vi errors before investing in heavier training.</p>
+        <p class="takeaway">Mitigating MT hallucinations trades off detection coverage, inference latency, and offline training cost across stages.</p>
       </div>
-      <footer class="slide-foot"><span>Future directions aligned with LM-code_requirements.pdf §II.8.</span><span>19</span></footer>
+      <footer class="slide-foot"><span>Summary across Benkirane et al. (2024), Sennrich et al. (2024), and Tang et al. (2025).</span><span>19</span></footer>
     </section>
 
     <!-- SLIDE 20: REFERENCES -->
