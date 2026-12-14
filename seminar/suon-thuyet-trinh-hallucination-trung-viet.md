@@ -19,17 +19,35 @@
 ### Slide 02. What is hallucination in LLM machine translation?
 **On screen** · Compare the Zh→Vi boundary table (left) with the real ALMA-7B-R repetition failure from Table 24 (right).
 
-**Say** · First, let’s define what hallucination means in LLM-based translation. Unlike traditional translation models trained strictly on parallel sentences, LLMs are trained to generate fluent text — which makes them prone to adding plausible-sounding details not in the source, or collapsing into repetition. On the left, adding “vì mưa lớn” to a sentence that only gives the day is a hallucination; dropping “Friday” is an omission; and rephrasing the same meaning is a faithful paraphrase. On the right is a real failure from Tang et al. (2025, Table 24), where ALMA-7B-R repeats the Chinese word for “answer” dozens of times.
+**Say** · Look at the example on the left. The source says the meeting was moved to Friday. The translation adds “because of heavy rain.” The source gives no reason, so that extra detail is a hallucination. Leaving out Friday is an omission. Saying “rescheduled for Friday” keeps the same meaning. Now look at the example on the right. The model gets stuck and repeats the same word. So these errors can show up in different ways.
 
 ### Slide 03. Which hallucination types do methods target? (4 steps)
 **On screen** · Reveal each branch of the taxonomy tree top-to-bottom.
 
-**Say** · Building on those examples, prior work categorizes MT hallucinations along four dimensions so detectors and mitigators target the right failure mode. *(Step 1)* HalOmi grades severity from No, Word-level (1–2 words), Partial, up to Full hallucination (Dale et al., 2023). *(Step 2)* HalloMTBench separates source detachment — inventing facts — from instruction detachment — breaking prompt or language rules (Zhang et al., 2026). *(Step 3)* Raunak et al. (2021) measure oscillatory n-gram loops via the **TNG** (*Top N-Gram*) metric. *(Step 4)* And Sennrich et al. (2024) address off-target translations and copied source script.
+**Say** · Researchers look at these errors in four ways.
+
+*(Step 1)* HalOmi asks how much of the sentence is affected, from no error to a few words or even the whole sentence.
+
+*(Step 2)* HalloMTBench checks whether the output moves away from the source or breaks the instructions.
+
+*(Step 3)* TNG helps spot words or phrases that repeat much more often than they do in the source.
+
+*(Step 4)* We can also check if the model answers in the wrong language or copies text from the source.
 
 ### Slide 04. Where can we intervene against hallucinations? (4 steps)
 **On screen** · Reveal the four branches: Detection → Decoding → Training → Other avenues (...).
 
-**Say** · Once we know the error types, the next question is where in the pipeline we can intervene. This seminar focuses on three core tracks. *(Step 1)* Post-MT detection in Benkirane et al. (2024). *(Step 2)* Decoding-time rescoring in Sennrich et al. (2024). *(Step 3)* Training-time preference optimization in Tang et al. (2025). *(Step 4)* Beyond these three, other avenues include data filtering, prompting or RAG, and MBR decoding. *Handover:* Speaker 2 will now walk through Track 1 (Detection) and Track 2 (Decoding-time mitigation).
+**Say** · So when can we deal with these errors?
+
+*(Step 1)* Benkirane and colleagues check for errors after the model translates.
+
+*(Step 2)* Sennrich and colleagues change how the model chooses the next word or part of a word while it translates.
+
+*(Step 3)* Tang and colleagues use pairs of bad and corrected translations to train the model to prefer the better one.
+
+*(Step 4)* There are other options, like changing the prompt. We’ll focus on these three today.
+
+**Handoff to Nam** · Nam will take us through the first two approaches, starting with how to find errors in a translation that’s already been written.
 
 ---
 
