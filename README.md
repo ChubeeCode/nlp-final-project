@@ -5,7 +5,7 @@ CS418 Natural Language Processing — Final Project (University of Science, VNU-
 ## Repository Structure
 
 - `seminar/` — Seminar slides, speaker scripts, and reference documents
-  - [slides-hallucination-trung-viet.html](seminar/slides-hallucination-trung-viet.html) — 20-slide presentation deck (`assets/fig2-benkirane2024.png`)
+  - [slides-hallucination-trung-viet.html](seminar/slides-hallucination-trung-viet.html) — 19-slide presentation deck (`assets/fig2-benkirane2024.png`)
   - [suon-thuyet-trinh-hallucination-trung-viet.md](seminar/suon-thuyet-trinh-hallucination-trung-viet.md) — English speaker script (4 speakers)
   - [suon-thuyet-trinh-hallucination-trung-viet-vi.md](seminar/suon-thuyet-trinh-hallucination-trung-viet-vi.md) — Vietnamese speaker script (4 speakers)
   - `seminar/docs/` — Proposal, course rubric, and reference papers

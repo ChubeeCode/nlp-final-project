@@ -98,25 +98,25 @@
 
 ---
 
-## Speaker 4 · Project Proposal & References (Slides 16–19 · ~3 min)
+## Speaker 4 · Project Proposal & References (Slides 16–19 · ~2.5 min)
 *Suggested speaker: Bùi Nguyễn Đức Trọng*
 
 ### Slide 16. Adapting lessons to Chinese → Vietnamese at inference (3 steps)
 **On screen** · Hypothesis banner is visible first; reveal the pipeline in 3 steps: (1) Data → Draft → Gate, (2) Clean vs. A/B/C/★D 1-call repair, (3) Evaluation.
 
-**Say** · Thanks, Tôn. Drawing directly on these lessons, here is our group’s hypothesis and end-to-end experimental blueprint for Chinese-to-Vietnamese: if we selectively flag suspicious drafts and prompt the LLM to **verify against the source before rewriting**, can one repair call cut hallucinations better than blind retranslation without hurting clean outputs? *(Step 1)* From `VLSP 2022`, `Qwen2.5-3B` generates a 1-pass draft `y₀`, which passes through a selective gate checking for untranslated Han characters or `LaBSE` drift below `τ`. *(Step 2)* Clean drafts keep `y₀` untouched at zero extra cost, while flagged drafts enter a 1-call comparison across A (baseline), B (blind retranslation), C (direct edit), and **D (source-guided revision)**. *(Step 3)* Finally, all outputs go through blind evaluation on hallucination rate, translation quality, and side effects. Crucially, whether `LaBSE` works as an input gate and whether a 3B LLM can self-verify on `Zh → Vi` remain open hypotheses to test on Kaggle 2× T4.
+**Say** · Thanks, Tôn. Based on these lessons, here is our plan for Chinese-to-Vietnamese translation. Our hypothesis is simple: if we only flag suspicious drafts, and ask the LLM to check the draft against the source before rewriting, one repair call should cut hallucinations better than blind retranslation — without hurting clean outputs. *(Step 1)* First, `Qwen2.5-3B` translates each sentence from `VLSP 2022` into a draft `y₀`. Then our gate flags `y₀` if it still has Chinese characters or if its `LaBSE` similarity drops below `τ`. *(Step 2)* Clean drafts stay untouched at zero extra cost. Only flagged drafts go through one repair call across four branches: A keeps `y₀`, B retranslates from scratch, C edits directly, and **D checks the source first, then rewrites**. *(Step 3)* Finally, we evaluate all outputs on hallucination rate, translation quality, and side effects.
 
 ### Slide 17. Dataset: VLSP 2022 (Zh → Vi) & Evaluation Schema
 **On screen** · Official VLSP 2022 splits and roles table on top; two side-by-side schema cards showing a raw VLSP pair (left) vs. our annotated evaluation record (right) below.
 
-**Say** · For data, we use the Chinese-to-Vietnamese splits of **VLSP 2022** (`ViBidirectionMT-Eval`): 300,348 train pairs for few-shot examples or optional `LoRA-SFT / CPO`, 1,000 dev pairs to tune the `LaBSE` threshold `τ` and lock prompts, and 1,000 held-out test pairs to evaluate A, B, C, and D. As shown below, raw VLSP pairs only give `(source_zh, ref_vi)` without hallucination labels, so we generate `Qwen2.5-3B` outputs, log the gate signal, and attach blind LLM judge JSON labels to construct our evaluation dataset.
+**Say** · For data, we use the Chinese-to-Vietnamese splits from **VLSP 2022**: 300k train pairs for optional few-shot or `LoRA`, 1,000 dev pairs to tune `τ` and lock our prompts, and 1,000 test pairs for final evaluation. As you can see below, VLSP only gives source sentences and human references — no hallucination labels. So we run `Qwen2.5-3B` to generate translations, record the gate flag, and use a blind LLM judge to add JSON hallucination labels.
 
-### Slide 18. How we judge success: Hallucination, Quality, and Cost (3 steps)
 **On screen** · Press `→` to reveal the three rows top-to-bottom: `Q1` (Hallucination cut) → `Q2` (MT quality) → `Q3` (Per-branch compute cost).
+### Slide 18. How we judge success: Hallucination, Quality, and Cost (3 steps)
 
-**Say** · To judge which branch truly wins, we evaluate three questions top-to-bottom. *(Step 1 — Q1)* Which branch cuts hallucinations best without introducing new errors, Han leakage, or fallbacks? We run fully automated blind evaluation with a capable different-family LLM judge (>8B, outputting span and reason), isolating `A → B → C → D` on identical flagged IDs. *(Step 2 — Q2)* Does cutting hallucinations hurt translation quality? We score `chrF++` and `COMET-22` across all 1,000 test pairs to verify repairs don’t drop source meaning. *(Step 3 — Q3)* What is the compute cost per branch on identical Kaggle 2× T4 hardware? Baseline A costs `N` calls; B and C cost `N + K` calls; and our proposed branch D costs `N + K` calls plus one short verification line. Finally, if our dev pilot shows baseline HR below 5%, we add a weaker model or noisy subset before locking test.
+**Say** · We judge our results using three clear questions. *(Step 1 — Q1)* First, which branch cuts hallucinations best? A blind LLM judge (>8B, from a different model family) checks hallucination rate, fix rate, and side effects like new errors, Chinese leakage, and fallbacks across A, B, C, and D. *(Step 2 — Q2)* Second, does cutting hallucinations hurt translation quality? We measure `chrF++` and `COMET-22` on all 1,000 test pairs to make sure we do not lose source meaning. *(Step 3 — Q3)* Third, how much compute does each branch cost? On Kaggle 2× T4, branch A takes `N` calls, B and C take `N + K` calls for the `K` flagged sentences, and branch D takes `N + K` calls plus one short check line. And if our dev pilot shows under 5% hallucinations, we will add a weaker model or harder subset before locking the test set.
 
 ### Slide 19. References
 **On screen** · Leave the two-column references visible during Q&A.
 
-**Say** · Here are the full references for the papers, models, datasets, and metrics behind our seminar. Thank you — we are happy to take your questions.
+**Say** · Here are our references. Thank you for listening, and we are happy to answer any questions.
