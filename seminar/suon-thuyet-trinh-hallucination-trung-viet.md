@@ -24,12 +24,32 @@
 ### Slide 03. Which hallucination types do methods target? (4 steps)
 **On screen** · Reveal each branch of the taxonomy tree top-to-bottom.
 
-**Say** · To fix these errors, prior work groups MT hallucinations along four dimensions. *(Step 1)* HalOmi grades severity from No error, to Word-level (1–2 words), Partial, and Full hallucination (Dale et al., 2023). *(Step 2)* HalloMTBench separates source detachment — inventing facts — from instruction detachment — breaking prompt or language rules (Zhang et al., 2026). *(Step 3)* Raunak et al. (2021) measure oscillatory n-gram loops using the **TNG** (*Top N-Gram*) metric. *(Step 4)* And Sennrich et al. (2024) target off-target translations and copied source script.
+**Say** · Think about the phrase “because of heavy rain.” It’s only a few words, but it changes the story.
+
+*(Step 1)* That’s one way to look at an error: how much of the translation does it affect? It could be a few words or the whole sentence.
+
+*(Step 2)* We can also ask what went wrong. Here, the model added something the source never said. In other cases, it may ignore an instruction.
+
+*(Step 3)* Remember the model that kept saying “answer”? That’s another kind of problem. The model gets stuck repeating the same word.
+
+*(Step 4)* It might also switch to the wrong language or leave part of the source untranslated.
+
+**Transition to slide 04** · So if we go back to the rain example, when could we catch that extra detail or stop it from appearing?
 
 ### Slide 04. Where can we intervene against hallucinations? (4 steps)
 **On screen** · Reveal the four branches: Detection → Decoding → Training → Other avenues (...).
 
-**Say** · Once we know the error types, where in the pipeline can we step in? This seminar focuses on three core tracks. *(Step 1)* Post-MT detection in Benkirane et al. (2024). *(Step 2)* Decoding-time rescoring in Sennrich et al. (2024). *(Step 3)* Training-time preference optimization in Tang et al. (2025). *(Step 4)* Of course, other avenues exist too — like data filtering, prompting or RAG, and MBR decoding. *Handover:* Now, Nam will walk us through Track 1 (Detection) and Track 2 (Decoding-time mitigation).
+**Say** · Let’s start with the finished translation and work our way back.
+
+*(Step 1)* **After translation**, we can compare the draft with the source and flag “because of heavy rain.”
+
+*(Step 2)* We can step in earlier, **while the model is translating**. We can change how it chooses what to write next, so it’s more likely to stick to the source.
+
+*(Step 3)* We can go back even further, **to training**. We show the model a translation with an error and a corrected version, so it learns to prefer the better one.
+
+*(Step 4)* There are other options, like changing the prompt. Today, we’ll focus on these three.
+
+**Handoff to Nam** · Nam will take us through the first two approaches, starting with how to spot errors in a finished translation.
 
 ---
 
