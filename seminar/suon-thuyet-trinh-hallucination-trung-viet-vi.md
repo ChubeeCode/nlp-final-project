@@ -101,20 +101,20 @@
 ## Người 4 · Đề xuất đồ án, Kết luận & Tài liệu tham khảo (Slides 16–20 · ~3 phút)
 *Gợi ý: Bùi Nguyễn Đức Trọng*
 
-### Slide 16. Thích nghi cho cặp Trung → Việt ở bước suy luận
-**Trên màn hình** · Phân biệt rõ: Bài học từ paper (dòng 1), Giả thuyết của nhóm (dòng 2), và Điểm chưa kiểm chứng (dòng 3).
+### Slide 16. Thích nghi cho cặp Trung → Việt ở bước suy luận (bấm hiệu ứng 3 bước)
+**Trên màn hình** · Khung **Hypothesis** hiện sẵn phía trên; bấm `→` mở lần lượt 3 chặng sơ đồ: (1) Data → Draft → Gate, (2) Clean vs. 4 nhánh sửa A/B/C/★D, (3) Evaluation.
 
-**Lời nói** · Từ các bài học trên, nhóm đặt một câu hỏi nghiên cứu cụ thể: trên cặp Trung → Việt, nếu chỉ gắn cờ các bản nháp nghi ngờ (lệch embedding hoặc sót chữ Hán) rồi yêu cầu LLM **đối chiếu bản nháp với câu nguồn trước khi viết lại**, liệu 1 lượt sửa có giảm ảo giác tốt hơn dịch lại thông thường? Nhóm tách bạch rõ: Tang dùng `LaBSE` để xếp hạng ứng viên; việc dùng `LaBSE` làm cổng lọc đầu vào và khả năng tự kiểm chứng của mô hình 3B trên Trung–Việt là giả thuyết nhóm cần thực nghiệm kiểm chứng.
+**Lời nói** · Từ các bài học trên, đây là toàn cảnh giả thuyết và quy trình thực nghiệm của nhóm cho cặp Trung → Việt: nếu chỉ gắn cờ các bản nháp nghi ngờ rồi yêu cầu LLM **đối chiếu bản nháp với câu nguồn trước khi viết lại**, liệu 1 lượt sửa có giảm ảo giác tốt hơn dịch lại mù mà không làm hỏng câu sạch? *(Bước 1)* Từ dữ liệu `VLSP 2022`, `Qwen2.5-3B` dịch nháp 1 lượt `y₀`, sau đó đi qua cổng lọc chọn lọc kiểm tra sót chữ Hán hoặc độ lệch `LaBSE < τ`. *(Bước 2)* Câu sạch giữ nguyên `y₀` cho cả 4 nhánh mà không tốn thêm lượt gọi; chỉ các câu bị gắn cờ mới chạy đối chứng 1 lượt sửa giữa A (gốc), B (dịch lại mù), C (sửa thẳng) và **D (đối chiếu nguồn rồi viết lại)**. *(Bước 3)* Cuối cùng cả câu sạch và câu đã sửa đều được đánh giá mù theo 3 trục: tỷ lệ ảo giác, chất lượng dịch và tác dụng phụ. Nhóm lưu ý rõ: dùng `LaBSE` làm cổng lọc đầu vào và khả năng tự kiểm chứng của mô hình 3B là giả thuyết cần kiểm chứng thực nghiệm trên Kaggle 2× T4.
 
-### Slide 17. Vì sao chọn dữ liệu VLSP 2022 (ViBidirectionMT-Eval)?
-**Trên màn hình** · Chỉ bảng chia tập và khung lưu ý màu vàng bên dưới.
+### Slide 17. Bộ dữ liệu VLSP 2022 & Cấu trúc mẫu đánh giá
+**Trên màn hình** · Bảng chi tiết 3 tập VLSP 2022 ở trên; 2 khung minh họa cụ thể 1 mẫu gốc (trái) → bản ghi sau khi sinh & gán nhãn (phải) ở dưới.
 
-**Lời nói** · Để kiểm chứng câu hỏi này, nhóm cần nguồn tiếng Trung hiện đại đi kèm bản tham chiếu tiếng Việt chuẩn và tập dev/test tách biệt. Bộ **VLSP 2022** đáp ứng đúng với 300.348 cặp train, 1.000 dev và 1.000 test. Hai điểm thiếu hụt cần xử lý: thứ nhất, dữ liệu song ngữ chưa có sẵn nhãn ảo giác nên nhóm phải sinh bản dịch và bổ sung nhãn; thứ hai, Hugging Face yêu cầu duyệt quyền tải nên nếu hết Ngày 2 chưa được duyệt, nhóm chuyển sang bộ mở **FLORES-200** (`zho_Hans → vie_Latn`).
+**Lời nói** · Về dữ liệu, nhóm sử dụng cặp Trung → Việt trong **VLSP 2022** (`ViBidirectionMT-Eval`) với 3 tập chính thức tách biệt: 300.348 câu train (cho ví dụ few-shot hoặc tinh chỉnh `LoRA-SFT / CPO` tùy chọn), 1.000 câu dev để tinh chỉnh ngưỡng `LaBSE τ` và chốt prompt, cùng 1.000 câu test hoàn toàn độc lập để đánh giá A/B/C/D. Như minh họa ở dưới, vì VLSP gốc chỉ cung cấp cặp song ngữ `(source_zh, ref_vi)` chưa có nhãn ảo giác, nên nhóm sẽ cho `Qwen2.5-3B` dịch tạo `final_vi`, ghi lại tín hiệu cổng lọc `gate` và gán nhãn JSON bằng LLM giám khảo để hình thành tập đánh giá hoàn chỉnh.
 
-### Slide 18. Phạm vi kiểm chứng và tiêu chí thành công
-**Trên màn hình** · Đi qua 3 dòng: Phạm vi & đối chứng, Tiêu chí thắng, Tính kiểm chứng được.
+### Slide 18. Đánh giá thành công: Ảo giác, Chất lượng dịch & Chi phí (bấm hiệu ứng 3 bước)
+**Trên màn hình** · Bấm `→` xổ lần lượt 3 hàng từ trên xuống dưới: `Q1` (Giảm ảo giác) → `Q2` (Chất lượng dịch) → `Q3` (Chi phí từng nhánh).
 
-**Lời nói** · Nhóm giới hạn phạm vi ở dịch câu đơn Trung → Việt bằng suy luận trên `Qwen2.5-3B-Instruct` trên Kaggle 2× T4, so sánh bản gốc 1 lượt với dịch lại/sửa trực tiếp và sửa có đối chiếu nguồn trên cùng các câu bị gắn cờ. Tiêu chí thắng là giảm tỷ lệ ảo giác (theo dõi song song lỗi bỏ sót, lỗi mới và rò chữ Hán) mà không làm giảm `chrF++` hay `COMET-22`. Theo bài học từ HAT (2026) và lưu ý cỡ mô hình 8B của Benkirane, nhóm dùng giám khảo LLM đủ mạnh khác họ mô hình dịch xuất kèm đoạn lỗi và lý do, có 2 người đọc song ngữ kiểm chéo. Nếu đợt thử trên dev có tỷ lệ ảo giác dưới 5%, nhóm sẽ bổ sung mô hình yếu hơn hoặc tập câu nhiễu trước khi khóa test.
+**Lời nói** · Để chứng minh nhánh nào thật sự thắng, nhóm đánh giá theo ba câu hỏi từ trên xuống dưới. *(Bước 1 — Q1)* Nhánh nào giảm ảo giác tốt nhất mà không đẻ thêm lỗi mới, sót chữ Hán hay lỗi fallback? Ta chấm mù hoàn toàn bằng LLM giám khảo đủ mạnh (> 8B, khác họ Qwen, xuất kèm đoạn lỗi + lý do), so lần lượt `A → B → C → D` trên cùng các câu bị gắn cờ. *(Bước 2 — Q2)* Giảm ảo giác có làm tụt chất lượng dịch không? Ta đo `chrF++` và `COMET-22` trên đủ 1.000 câu test để đảm bảo nhánh sửa không cắt bớt nghĩa nguồn. *(Bước 3 — Q3)* Chi phí tính toán từng nhánh ra sao? Trên cùng cấu hình Kaggle 2× T4, nhánh A tốn `N` lượt; B và C tốn `N + K` lượt cho đúng `K` câu bị gắn cờ; còn nhánh đề xuất D cũng chỉ tốn `N + K` lượt cộng thêm 1 dòng soi lỗi ngắn. Cuối cùng, nếu pilot trên dev có tỷ lệ ảo giác dưới 5%, nhóm sẽ bổ sung mô hình yếu hơn hoặc tập câu nhiễu trước khi khóa test.
 
 ### Slide 19. Kết luận & Hướng phát triển (bấm hiệu ứng 3 bước)
 **Trên màn hình** · Bấm `→` mở từng dòng bài học → bước tiếp theo.

@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview — Slide 16: Experimental Blueprint</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #111827;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --line: #d1d5db;
+  --blue: #0b46c4;
+  --blue-dark: #083394;
+  --blue-soft: #eef3fc;
+  --amber-soft: #fffbeb;
+  --amber: #b45309;
+  --red: #b91c1c;
+  --red-soft: #fef2f2;
+  --green: #047857;
+  --green-soft: #ecfdf5;
+  --sans: "Segoe UI", Arial, Helvetica, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e5e7eb; color: var(--ink); font-family: var(--sans); min-height: 100dvh; display: grid; align-items: center; }
+h1, h2, h3, p { margin: 0; }
+code { font-family: var(--mono); font-size: .88em; background: #e5edfb; color: var(--blue-dark); padding: .06em .32em; border-radius: 3px; font-weight: 600; }
+
+.deck { width: min(calc(100% - 40px), calc((100dvh - 88px) * 16 / 9), 1440px); margin: auto; }
+.stage { position: relative; aspect-ratio: 16 / 9; container-type: inline-size; box-shadow: 0 12px 36px #0000001f; background: var(--bg); }
+
+.slide {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 1.25cqw;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 2.4cqw 4.1cqw 1.8cqw;
+  background: var(--bg);
+  font-size: 1.7cqw;
+  line-height: 1.35;
+}
+
+.slide-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.kicker { font-size: 1.28cqw; font-weight: 700; color: var(--blue); }
+.section-tag { font-size: 1.2cqw; color: var(--faint); }
+
+.slide-main {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  gap: 1.6cqw;
+  min-width: 0;
+}
+
+.slide-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-size: 1.12cqw;
+  color: var(--faint);
+  font-style: italic;
+}
+.slide-foot span:last-child { font-style: normal; font-variant-numeric: tabular-nums; }
+
+/* Hero Hypothesis Banner */
+.hero-hyp {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 1.5cqw;
+  padding: 1.25cqw 1.7cqw;
+  background: linear-gradient(90deg, #eef3fc 0%, #f7faff 100%);
+  border: 1.5px solid #bfd3f8;
+  border-left: .5cqw solid var(--blue);
+  border-radius: .45cqw;
+}
+.hyp-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .42cqw .85cqw;
+  background: var(--blue);
+  color: #ffffff;
+  font-size: 1.12cqw;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  border-radius: .3cqw;
+  white-space: nowrap;
+}
+.hyp-text {
+  font-size: 1.78cqw;
+  line-height: 1.34;
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+.hyp-text strong {
+  color: var(--blue);
+  font-weight: 700;
+}
+.hyp-em {
+  background: #dbeafe;
+  color: var(--blue-dark);
+  padding: .04em .28em;
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+/* SVG Diagram */
+svg.diagram { width: 100%; height: auto; display: block; overflow: visible; }
+svg.diagram text { font-family: var(--sans); fill: var(--ink); }
+svg.diagram .t-mono { font-family: var(--mono); }
+svg.diagram .t-blue { fill: var(--blue); font-weight: 700; }
+svg.diagram .t-white { fill: #ffffff; font-weight: 700; }
+svg.diagram .t-muted { fill: var(--muted); }
+svg.diagram .t-faint { fill: var(--faint); }
+svg.diagram .t-amber { fill: var(--amber); font-weight: 700; }
+svg.diagram .t-green { fill: var(--green); font-weight: 700; }
+svg.diagram .t-red { fill: var(--red); font-weight: 700; }
+
+/* Bottom Takeaway Strip */
+.bottom-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.6cqw;
+  padding: .75cqw 1.2cqw;
+  background: #f9fafb;
+  border: 1px solid var(--line);
+  border-radius: .35cqw;
+  font-size: 1.22cqw;
+  color: var(--muted);
+}
+.bottom-strip strong { color: var(--ink); }
+.hw-pill {
+  flex-shrink: 0;
+  padding: .25cqw .7cqw;
+  background: var(--amber-soft);
+  border: 1px solid #f59e0b;
+  color: var(--amber);
+  font-weight: 700;
+  font-size: 1.12cqw;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Step-by-step live reveals */
+body.step-mode [data-step] { opacity: 0; transform: translateY(6px); transition: opacity .28s ease, transform .28s ease; }
+body.step-mode [data-step].is-visible { opacity: 1; transform: none; }
+
+/* Preview Toolbar */
+.toolbar { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding-top: 10px; gap: 12px; flex-wrap: wrap; }
+.toolbar-group { display: flex; align-items: center; gap: 8px; }
+.toolbar button { min-height: 32px; background: #fff; border: 1px solid #9ca3af; padding: 4px 12px; border-radius: 5px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink); }
+.toolbar button.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+.toolbar button:disabled { opacity: .4; cursor: default; }
+.counter { min-width: 7ch; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 13px; color: var(--muted); }
+.hint { font-size: 12.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="deck">
+  <div class="stage">
+    <section class="slide" id="slide-16">
+      <div class="slide-head">
+        <span class="kicker">Project proposal · Experimental blueprint</span>
+        <span class="section-tag">Chinese → Vietnamese · Inference-time mitigation</span>
+      </div>
+
+      <div class="slide-main">
+        <!-- 1. HERO HYPOTHESIS -->
+        <div class="hero-hyp">
+          <span class="hyp-badge">Hypothesis</span>
+          <p class="hyp-text">
+            On <code>Zh → Vi</code>, selectively flagging suspicious drafts and prompting the LLM to
+            <strong>verify against the source before rewriting</strong> reduces hallucinations better than
+            blind retranslation in <span class="hyp-em">1 repair call</span> — without degrading clean translations.
+          </p>
+        </div>
+
+        <!-- 2. END-TO-END EXPERIMENTAL PIPELINE (HIGH-LEVEL OVERVIEW) -->
+        <svg class="diagram" viewBox="0 0 960 286" role="img" aria-label="High-level Zh-to-Vi experimental pipeline from data through selective gate and A/B/C/D repair to blind evaluation">
+          <defs>
+            <marker id="arr-blue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#0b46c4"/>
+            </marker>
+            <marker id="arr-green" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#047857"/>
+            </marker>
+            <marker id="arr-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#374151"/>
+            </marker>
+            <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="116%">
+              <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.07"/>
+            </filter>
+          </defs>
+
+          <!-- STEP 1: DATA -> DRAFT -> SELECTIVE GATE -->
+          <g data-step="1">
+            <!-- 1. DATA -->
+            <rect x="4" y="62" width="132" height="162" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)"/>
+            <rect x="4" y="62" width="132" height="30" rx="8" fill="#1e293b"/>
+            <rect x="4" y="84" width="132" height="8" fill="#1e293b"/>
+            <text x="70" y="82" text-anchor="middle" font-size="12" class="t-white" letter-spacing="0.5">1. DATA</text>
+
+            <text x="70" y="130" text-anchor="middle" font-size="15.5" font-weight="700">VLSP 2022</text>
+            <text x="70" y="154" text-anchor="middle" font-size="13" class="t-blue">Zh → Vi</text>
+            <text x="70" y="184" text-anchor="middle" font-size="12" class="t-muted">Dev &amp; Test splits</text>
+
+            <!-- Arrow 1 -> 2 -->
+            <line x1="136" y1="143" x2="158" y2="143" stroke="#374151" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+            <!-- 2. DRAFT -->
+            <rect x="162" y="62" width="138" height="162" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)"/>
+            <rect x="162" y="62" width="138" height="30" rx="8" fill="#1e293b"/>
+            <rect x="162" y="84" width="138" height="8" fill="#1e293b"/>
+            <text x="231" y="82" text-anchor="middle" font-size="12" class="t-white" letter-spacing="0.5">2. DRAFT</text>
+
+            <text x="231" y="128" text-anchor="middle" font-size="15" font-weight="700">Qwen2.5-3B</text>
+            <text x="231" y="150" text-anchor="middle" font-size="12.5" class="t-muted">1-pass translation</text>
+            <rect x="183" y="172" width="96" height="30" rx="15" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.4"/>
+            <text x="231" y="192" text-anchor="middle" font-size="13" class="t-blue">Draft y₀</text>
+
+            <!-- Arrow 2 -> 3 -->
+            <line x1="300" y1="143" x2="322" y2="143" stroke="#374151" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+            <!-- 3. SELECTIVE GATE -->
+            <rect x="326" y="46" width="158" height="194" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+            <rect x="326" y="46" width="158" height="30" rx="8" fill="#b45309"/>
+            <rect x="326" y="68" width="158" height="8" fill="#b45309"/>
+            <text x="405" y="66" text-anchor="middle" font-size="11.8" class="t-white" letter-spacing="0.4">3. SELECTIVE GATE</text>
+
+            <rect x="340" y="92" width="130" height="46" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1.2"/>
+            <text x="405" y="113" text-anchor="middle" font-size="13" font-weight="700">Han Leakage</text>
+            <text x="405" y="130" text-anchor="middle" font-size="11" class="t-muted">Untranslated chars</text>
+
+            <rect x="387" y="145" width="36" height="19" rx="9.5" fill="#fef3c7" stroke="#f59e0b"/>
+            <text x="405" y="158.5" text-anchor="middle" font-size="11" class="t-amber">OR</text>
+
+            <rect x="340" y="171" width="130" height="52" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1.2"/>
+            <text x="405" y="194" text-anchor="middle" font-size="13" font-weight="700">LaBSE Drift</text>
+            <text x="405" y="213" text-anchor="middle" font-size="11.5" class="t-muted">cos(x, y₀) &lt; τ</text>
+          </g>
+
+          <!-- STEP 2: CLEAN PATH + 4-WAY REPAIR (A/B/C/D) -->
+          <g data-step="2">
+            <!-- Upper Branch: Clean -->
+            <path d="M 484 102 L 505 102 L 505 34 L 544 34" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#arr-green)"/>
+            <rect x="492" y="13" width="46" height="18" rx="9" fill="#ecfdf5" stroke="#047857" stroke-width="1"/>
+            <text x="515" y="25.5" text-anchor="middle" font-size="10.2" class="t-green">Clean</text>
+
+            <!-- Clean Box -->
+            <rect x="548" y="6" width="204" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.6" filter="url(#card-shadow)"/>
+            <text x="650" y="30" text-anchor="middle" font-size="14" class="t-green">Keep y₀ untouched</text>
+            <text x="650" y="49" text-anchor="middle" font-size="11.5" class="t-muted">0 extra calls</text>
+
+            <!-- Lower Branch: Flagged -->
+            <path d="M 484 180 L 544 180" fill="none" stroke="#0b46c4" stroke-width="2.2" marker-end="url(#arr-blue)"/>
+            <rect x="490" y="158" width="50" height="18" rx="9" fill="#eef3fc" stroke="#0b46c4" stroke-width="1"/>
+            <text x="515" y="170.5" text-anchor="middle" font-size="10.2" class="t-blue">Flagged</text>
+
+            <!-- 4. 1-CALL REPAIR -->
+            <rect x="548" y="74" width="204" height="206" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4" filter="url(#card-shadow)"/>
+            <rect x="548" y="74" width="204" height="28" rx="8" fill="#0b46c4"/>
+            <rect x="548" y="94" width="204" height="8" fill="#0b46c4"/>
+            <text x="650" y="93" text-anchor="middle" font-size="11.5" class="t-white" letter-spacing="0.4">4. 1-CALL REPAIR</text>
+
+            <!-- Branch A -->
+            <rect x="558" y="110" width="184" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="568" y="130" font-size="12" font-weight="700">A · Baseline</text>
+            <text x="733" y="130" text-anchor="end" font-size="11" class="t-muted">Keep y₀</text>
+
+            <!-- Branch B -->
+            <rect x="558" y="148" width="184" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="568" y="168" font-size="12" font-weight="700">B · Retranslate</text>
+            <text x="733" y="168" text-anchor="end" font-size="11" class="t-muted">Source only</text>
+
+            <!-- Branch C -->
+            <rect x="558" y="186" width="184" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="568" y="206" font-size="12" font-weight="700">C · Direct Edit</text>
+            <text x="733" y="206" text-anchor="end" font-size="11" class="t-muted">Source + y₀</text>
+
+            <!-- Branch D (PROPOSED HERO) -->
+            <rect x="558" y="224" width="184" height="46" rx="6" fill="#eef3fc" stroke="#0b46c4" stroke-width="2.2"/>
+            <rect x="558" y="224" width="6" height="46" rx="2" fill="#0b46c4"/>
+            <text x="572" y="244" font-size="12.5" class="t-blue">★ D · Source-Guided</text>
+            <text x="572" y="261" font-size="11" font-weight="600">Verify source → rewrite</text>
+          </g>
+
+          <!-- STEP 3: BLIND EVALUATION (CLEAN HIGH-LEVEL) -->
+          <g data-step="3">
+            <!-- Merge paths into Eval -->
+            <path d="M 752 34 L 767 34 L 767 146" fill="none" stroke="#047857" stroke-width="1.8"/>
+            <path d="M 752 180 L 767 180 L 767 146" fill="none" stroke="#0b46c4" stroke-width="2"/>
+            <line x1="767" y1="146" x2="780" y2="146" stroke="#111827" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+            <!-- 5. BLIND EVALUATION -->
+            <rect x="784" y="26" width="172" height="240" rx="8" fill="#ffffff" stroke="#111827" stroke-width="1.6" filter="url(#card-shadow)"/>
+            <rect x="784" y="26" width="172" height="30" rx="8" fill="#111827"/>
+            <rect x="784" y="48" width="172" height="8" fill="#111827"/>
+            <text x="870" y="46" text-anchor="middle" font-size="11.5" class="t-white" letter-spacing="0.4">5. EVALUATION</text>
+
+            <!-- Eval Card 1 -->
+            <rect x="796" y="68" width="148" height="56" rx="6" fill="#eef3fc" stroke="#93c5fd" stroke-width="1.3"/>
+            <text x="870" y="92" text-anchor="middle" font-size="13" class="t-blue">Hallucination Rate</text>
+            <text x="870" y="112" text-anchor="middle" font-size="11.5" class="t-muted">Blind LLM Judge (&gt;8B)</text>
+
+            <!-- Eval Card 2 -->
+            <rect x="796" y="134" width="148" height="56" rx="6" fill="#f9fafb" stroke="#cbd5e1" stroke-width="1.3"/>
+            <text x="870" y="158" text-anchor="middle" font-size="13" font-weight="700">Translation Quality</text>
+            <text x="870" y="178" text-anchor="middle" font-size="11.5" class="t-blue">chrF++ &amp; COMET-22</text>
+
+            <!-- Eval Card 3 -->
+            <rect x="796" y="200" width="148" height="54" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.3"/>
+            <text x="870" y="223" text-anchor="middle" font-size="13" class="t-red">Side Effects</text>
+            <text x="870" y="242" text-anchor="middle" font-size="11.5" class="t-muted">New errors &amp; leakage</text>
+          </g>
+        </svg>
+      </div>
+
+      <footer class="slide-foot">
+        <span>All components above form our testable hypothesis; dev pilot first (add weaker model / noisy subset if baseline HR &lt; 5%).</span>
+        <span>16</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- Preview-only controls so you can compare Static vs. Step-by-step -->
+  <nav class="toolbar" aria-label="Preview controls">
+    <div class="toolbar-group">
+      <button type="button" id="mode-static" class="active">Hiện tất cả (Static)</button>
+      <button type="button" id="mode-steps">Bấm mở 3 bước (Step-by-step)</button>
+    </div>
+    <div class="toolbar-group" id="step-controls" hidden>
+      <button type="button" id="prev">← Bước trước</button>
+      <span class="counter" id="counter">0 / 3</span>
+      <button type="button" id="next">Bước tiếp →</button>
+    </div>
+    <div class="toolbar-group">
+      <span class="hint">Phím ← / → khi ở chế độ bước</span>
+      <button type="button" id="fs">Toàn màn hình</button>
+    </div>
+  </nav>
+</main>
+
+<script>
+(() => {
+  const steps = [...document.querySelectorAll("[data-step]")].sort((a, b) => Number(a.dataset.step) - Number(b.dataset.step));
+  const btnStatic = document.getElementById("mode-static");
+  const btnSteps = document.getElementById("mode-steps");
+  const stepControls = document.getElementById("step-controls");
+  const prev = document.getElementById("prev");
+  const next = document.getElementById("next");
+  const counter = document.getElementById("counter");
+  const fs = document.getElementById("fs");
+
+  let stepMode = false;
+  let current = steps.length;
+
+  function render() {
+    document.body.classList.toggle("step-mode", stepMode);
+    btnStatic.classList.toggle("active", !stepMode);
+    btnSteps.classList.toggle("active", stepMode);
+    stepControls.hidden = !stepMode;
+    steps.forEach((el, idx) => el.classList.toggle("is-visible", !stepMode || idx < current));
+    counter.textContent = current + " / " + steps.length;
+    prev.disabled = current <= 0;
+    next.disabled = current >= steps.length;
+  }
+
+  btnStatic.addEventListener("click", () => { stepMode = false; current = steps.length; render(); });
+  btnSteps.addEventListener("click", () => { stepMode = true; current = 0; render(); });
+  prev.addEventListener("click", () => { if (current > 0) { current--; render(); } });
+  next.addEventListener("click", () => { if (current < steps.length) { current++; render(); } });
+  fs.addEventListener("click", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+
+  document.addEventListener("keydown", e => {
+    if (!stepMode) return;
+    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); if (current < steps.length) { current++; render(); } }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); if (current > 0) { current--; render(); } }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
