@@ -507,13 +507,13 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
           <line x1="225" y1="206" x2="260" y2="206" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
           <rect x="265" y="176" width="445" height="60" rx="5" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
           <text x="282" y="200" font-size="14" class="t-blue">3. Zero-shot LLMs (8 models, temp=0, max 15 tok)</text>
-          <text x="282" y="220" font-size="12">Direct binary prompt (GPT-4/4o, Claude, Llama3-70B; 8B excluded)</text>
+          <text x="282" y="220" font-size="12">Direct binary prompt (GPT-4/4o, Claude, Llama3-70B, Command-R, Mistral)</text>
           <line x1="710" y1="206" x2="755" y2="206" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
           <rect x="760" y="182" width="185" height="48" rx="4" fill="#eef3fc" stroke="#0b46c4"/>
           <text x="852" y="211" text-anchor="middle" font-size="13" class="t-blue">Binary verdict (0 / 1)</text>
           </g>
         </svg>
-        <p class="takeaway">Embeddings tune one threshold on DE↔EN (n=301); LLMs need &gt;8B scale (Llama3-8B failed).</p>
+        <p class="takeaway">Embeddings tune a single threshold on DE↔EN (n=301); zero-shot LLMs output a direct 0/1 verdict without tuning.</p>
       </div>
       <footer class="slide-foot"><span>Benkirane et al. (EMNLP 2024 Findings), Fig. 3.</span><span>6</span></footer>
     </section>
@@ -527,7 +527,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
           <img src="assets/fig2-benkirane2024.png" alt="Figure 2 from Benkirane et al. (2024): MCC across HRL and LRL groups for 13 methods" style="width:100%;height:auto;display:block;max-height:21cqw;object-fit:contain">
         </figure>
         <div class="clean-rows" data-step="1">
-          <div><span class="label">High-Resource (8 dirs)</span><span><code>Llama3-70B</code> averages <strong>0.63 MCC</strong> vs. <code>BLASER-QE</code> 0.46. On <strong>Chinese</strong> (Fig. 15): <code>EN→ZH</code> <strong>0.78</strong> (<code>Llama3-70B</code> &amp; <code>GPT emb</code>) vs. 0.31; <code>ZH→EN</code> <strong>0.65</strong> (<code>SONAR</code>).</span></div>
+          <div><span class="label">High-Resource (8 dirs)</span><span><code>Llama3-70B</code> averages <strong>0.63 MCC</strong> vs. <code>BLASER-QE</code> 0.46; embeddings (<code>GPT emb</code>, <code>SONAR</code>) also beat <code>BLASER-QE</code>.</span></div>
           <div><span class="label">Low-Resource (8 dirs)</span><span>All detectors drop below 0.35. <code>Claude Sonnet</code> leads LLMs (+0.03 MCC); on <code>ES↔YO</code>, <code>Opus</code> scores <strong>0.28</strong> vs. <code>BLASER-QE</code> 0.11.</span></div>
           <div><span class="label">Limits &amp; lesson</span><span>Sentence-level binary labels do not locate spans or repair errors; tuning on <code>DE↔EN</code> alone limits LRL generalization.</span></div>
         </div>
@@ -539,33 +539,50 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
     <section class="slide" id="slide-8">
       <div class="slide-head"><span class="kicker">2. Decoding-time · Sennrich et al. (EACL 2024)</span><span class="section-tag">Motivation &amp; mechanism</span></div>
       <div class="slide-main">
-        <h2>Source- &amp; Language-Contrastive Decoding</h2>
+        <h2>Source &amp; Language-Contrastive Decoding</h2>
         <svg class="diagram" viewBox="0 0 960 165">
           <defs><marker id="arr8" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0b46c4"/></marker></defs>
-          <rect x="10" y="8" width="290" height="42" rx="4" fill="#d1fae5" stroke="#047857"/>
-          <text x="155" y="26" text-anchor="middle" font-size="13" class="t-green">+ True input (X, l<tspan dy="3" font-size="9.5">y</tspan><tspan dy="-3">)</tspan></text>
-          <text x="155" y="42" text-anchor="middle" font-size="12">Translate “I like apples” → French</text>
+          <!-- Col 1: 3 Inputs -->
+          <rect x="10" y="8" width="245" height="42" rx="4" fill="#d1fae5" stroke="#047857"/>
+          <text x="132" y="26" text-anchor="middle" font-size="12.5" class="t-green">+ True input (X, l<tspan dy="3" font-size="9">y</tspan><tspan dy="-3">)</tspan></text>
+          <text x="132" y="42" text-anchor="middle" font-size="11.5">“I like apples” → French</text>
 
-          <rect x="10" y="61" width="290" height="42" rx="4" fill="#fee2e2" stroke="#b91c1c"/>
-          <text x="155" y="79" text-anchor="middle" font-size="13" class="t-red">− Source-contrastive (X′)</text>
-          <text x="155" y="95" text-anchor="middle" font-size="12">Random “The train is late” → French</text>
+          <rect x="10" y="61" width="245" height="42" rx="4" fill="#fee2e2" stroke="#b91c1c"/>
+          <text x="132" y="79" text-anchor="middle" font-size="12.5" class="t-red">− Source-contrastive (X′)</text>
+          <text x="132" y="95" text-anchor="middle" font-size="11.5">Random “The train is late” → Fr</text>
 
-          <rect x="10" y="114" width="290" height="42" rx="4" fill="#fef3c7" stroke="#b45309"/>
-          <text x="155" y="132" text-anchor="middle" font-size="13" font-weight="700">− Language-contrastive (l<tspan dy="3" font-size="9.5">y′</tspan><tspan dy="-3">)</tspan></text>
-          <text x="155" y="148" text-anchor="middle" font-size="12">Translate “I like apples” → Spanish</text>
+          <rect x="10" y="114" width="245" height="42" rx="4" fill="#fef3c7" stroke="#b45309"/>
+          <text x="132" y="132" text-anchor="middle" font-size="12.5" font-weight="700">− Lang-contrastive (l<tspan dy="3" font-size="9">y′</tspan><tspan dy="-3">)</tspan></text>
+          <text x="132" y="148" text-anchor="middle" font-size="11.5">“I like apples” → Spanish</text>
 
-          <line x1="305" y1="29" x2="395" y2="75" stroke="#0b46c4" stroke-width="1.8"/>
-          <line x1="305" y1="82" x2="395" y2="82" stroke="#b91c1c" stroke-width="1.8"/>
-          <line x1="305" y1="135" x2="395" y2="89" stroke="#b45309" stroke-width="1.8"/>
+          <!-- Arrows Col 1 -> Col 2 -->
+          <line x1="255" y1="29" x2="298" y2="29" stroke="#047857" stroke-width="1.6" marker-end="url(#arr8)"/>
+          <line x1="255" y1="82" x2="298" y2="82" stroke="#b91c1c" stroke-width="1.6" marker-end="url(#arr8)"/>
+          <line x1="255" y1="135" x2="298" y2="135" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr8)"/>
 
-          <rect x="400" y="46" width="280" height="72" rx="5" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
-          <text x="540" y="74" text-anchor="middle" font-size="14" font-weight="700">Contrastive Token Score</text>
-          <text x="540" y="96" text-anchor="middle" font-size="12" class="t-muted">λ<tspan dy="3" font-size="9.5">src</tspan><tspan dy="-3"> = 0.7 · λ</tspan><tspan dy="3" font-size="9.5">lang</tspan><tspan dy="-3"> = 0.1</tspan></text>
+          <!-- Col 2: Frozen Model -->
+          <rect x="303" y="12" width="168" height="140" rx="5" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4"/>
+          <text x="387" y="56" text-anchor="middle" font-size="13.5" font-weight="700">Frozen MT / LLM</text>
+          <text x="387" y="77" text-anchor="middle" font-size="11.5" class="t-muted">3 parallel forward</text>
+          <text x="387" y="94" text-anchor="middle" font-size="11.5" class="t-muted">passes per token step</text>
+          <text x="387" y="118" text-anchor="middle" font-size="11" class="t-blue">→ p_true, p_src, p_lang</text>
 
-          <line x1="685" y1="82" x2="740" y2="82" stroke="#0b46c4" stroke-width="2" marker-end="url(#arr8)"/>
-          <rect x="745" y="54" width="205" height="56" rx="4" fill="#f3f4f6" stroke="#111827"/>
-          <text x="847" y="78" text-anchor="middle" font-size="13" font-weight="700">J’aime les pommes</text>
-          <text x="847" y="97" text-anchor="middle" font-size="11.5" class="t-muted">Source-grounded &amp; on-target</text>
+          <!-- Arrow Col 2 -> Col 3 -->
+          <line x1="471" y1="82" x2="514" y2="82" stroke="#0b46c4" stroke-width="2" marker-end="url(#arr8)"/>
+
+          <!-- Col 3: Subtract & Rescore -->
+          <rect x="520" y="42" width="215" height="80" rx="5" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
+          <text x="627" y="69" text-anchor="middle" font-size="13.5" font-weight="700">Contrastive Token Score</text>
+          <text x="627" y="90" text-anchor="middle" font-size="11.5" class="t-blue">p_true − 0.7·p_src − 0.1·p_lang</text>
+          <text x="627" y="108" text-anchor="middle" font-size="10.5" class="t-muted">Penalizes detached/off-target tokens</text>
+
+          <!-- Arrow Col 3 -> Col 4 -->
+          <line x1="735" y1="82" x2="774" y2="82" stroke="#0b46c4" stroke-width="2" marker-end="url(#arr8)"/>
+
+          <!-- Col 4: Output -->
+          <rect x="780" y="52" width="170" height="60" rx="4" fill="#f3f4f6" stroke="#111827"/>
+          <text x="865" y="77" text-anchor="middle" font-size="13" font-weight="700">J’aime les pommes</text>
+          <text x="865" y="97" text-anchor="middle" font-size="11" class="t-muted">Source-grounded &amp; on-target</text>
         </svg>
         <div class="eq" data-step="1">
           <span><i>s</i>(<i>Y</i>, <i>X</i>) =</span>
@@ -589,7 +606,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         <h2>Large gains on low-resource pairs, trade-off on high-resource</h2>
         <div class="cols-60-40">
           <svg class="diagram" viewBox="0 0 430 235">
-            <text x="5" y="16" font-size="13" font-weight="700">M2M-100 severe errors: chrF2 &lt; 10 (Table 3)</text>
+            <text x="5" y="16" font-size="13" font-weight="700">M2M-100 severe errors (chrF2 &lt; 10)</text>
             <rect x="10" y="28" width="11" height="11" fill="#9ca3af"/><text x="26" y="38" font-size="11.5">Baseline</text>
             <rect x="105" y="28" width="11" height="11" fill="#0b46c4"/><text x="121" y="38" font-size="11.5">C<tspan dy="3" font-size="8.5">src+lang</tspan></text>
 
@@ -633,18 +650,41 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
       <div class="slide-main">
         <h2>Ablation, LLM proof of concept, and practical limits</h2>
         <div class="cols-2">
-          <table class="acad">
-            <thead><tr><th>M2M-100 Ablation (Table 5)</th><th class="num-col">chrF2</th><th class="num-col">spBLEU</th></tr></thead>
-            <tbody>
-              <tr><td>Baseline</td><td class="num-col">38.97</td><td class="num-col">16.40</td></tr>
-              <tr class="blue-hl"><td><span class="math">C<sub>src</sub></span> (1 random input)</td><td class="num-col">40.31</td><td class="num-col">16.60</td></tr>
-              <tr><td><span class="math">C<sub>src</sub></span> (2 random inputs)</td><td class="num-col">40.39</td><td class="num-col">16.68</td></tr>
-              <tr><td><span class="math">C<sub>src</sub></span> (3 random inputs)</td><td class="num-col">40.41</td><td class="num-col">16.67</td></tr>
-            </tbody>
-          </table>
+          <div style="display:flex; flex-direction:column; gap:1cqw;">
+            <table class="acad">
+              <thead><tr><th>M2M-100 Ablation (Table 5)</th><th class="num-col">chrF2</th><th class="num-col">spBLEU</th></tr></thead>
+              <tbody>
+                <tr><td>Baseline</td><td class="num-col">38.97</td><td class="num-col">16.40</td></tr>
+                <tr class="blue-hl"><td><span class="math">C<sub>src</sub></span> (1 random input)</td><td class="num-col">40.31</td><td class="num-col">16.60</td></tr>
+                <tr><td><span class="math">C<sub>src</sub></span> (2 random inputs)</td><td class="num-col">40.39</td><td class="num-col">16.68</td></tr>
+                <tr><td><span class="math">C<sub>src</sub></span> (3 random inputs)</td><td class="num-col">40.41</td><td class="num-col">16.67</td></tr>
+              </tbody>
+            </table>
+            <svg class="diagram" viewBox="0 0 420 128" style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:4px;">
+              <text x="12" y="16" font-size="11.5" font-weight="700">Llama-2 Chat En→De off-target rate (Fig. 2)</text>
+              <line x1="42" y1="28" x2="42" y2="98" stroke="#9ca3af" stroke-width="1"/>
+              <line x1="42" y1="98" x2="310" y2="98" stroke="#9ca3af" stroke-width="1"/>
+              <text x="36" y="33" text-anchor="end" font-size="9.5" class="t-muted">10%</text>
+              <text x="36" y="65" text-anchor="end" font-size="9.5" class="t-muted">5%</text>
+              <text x="36" y="98" text-anchor="end" font-size="9.5" class="t-muted">0%</text>
+              <text x="45" y="112" font-size="9.5" class="t-muted">λ=0</text>
+              <text x="126" y="112" font-size="9.5" class="t-muted">0.3</text>
+              <text x="238" y="112" font-size="9.5" class="t-blue">0.7</text>
+              <text x="292" y="112" font-size="9.5" class="t-muted">0.9</text>
+              <!-- 7B 0-shot (~9% -> ~2%) -->
+              <polyline points="48,35 132,60 244,84 300,87" fill="none" stroke="#dc2626" stroke-width="2"/>
+              <!-- 13B 0-shot (~7.5% -> ~1%) -->
+              <polyline points="48,45 132,67 244,91 300,92" fill="none" stroke="#0b46c4" stroke-width="2"/>
+              <!-- Legend -->
+              <line x1="322" y1="42" x2="340" y2="42" stroke="#dc2626" stroke-width="2"/><text x="345" y="45" font-size="9.5">7B (0-shot)</text>
+              <line x1="322" y1="60" x2="340" y2="60" stroke="#0b46c4" stroke-width="2"/><text x="345" y="63" font-size="9.5">13B (0-shot)</text>
+              <text x="322" y="84" font-size="9" class="t-muted">λ&gt;0.7 hurts</text>
+              <text x="322" y="95" font-size="9" class="t-muted">chrF2/BLEU</text>
+            </svg>
+          </div>
           <div class="clean-rows" data-step="1">
             <div><span class="label">1 vs. 3 inputs</span><span>A single random contrastive sentence captures almost the entire gain (+1.34 chrF2).</span></div>
-            <div><span class="label">LLM test</span><span>Only tested <em>language-contrastive</em> decoding on <code>Llama-2 Chat</code> for <code>En→De/Fr</code> (4-bit greedy); reduces off-target rate up to <span class="math">λ<sub>lang</sub> ≤ 0.7</span>.</span></div>
+            <div><span class="label">LLM test</span><span>Tested <em>language-contrastive</em> decoding on <code>Llama-2 Chat</code> for <code>En→De/Fr</code> (4-bit greedy): cuts off-target rate from <strong>~6–9% → 0–2%</strong> up to <span class="math">λ<sub>lang</sub> ≤ 0.7</span> (Fig. 2).</span></div>
             <div><span class="label">Limits</span><span>Runs parallel passes on <strong>every sentence</strong>, hurts clean high-resource pairs, and requires token-logit access.</span></div>
           </div>
         </div>
@@ -705,7 +745,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
             </tbody>
           </table>
           <div class="clean-rows" data-step="1">
-            <div><span class="label">Why n=40?</span><span>Hallucinations are unstable across samples; sampling 40 diverse candidates gives clean translations a high chance to appear.</span></div>
+            <div><span class="label">Epsilon (ε=0.02)</span><span>At each token step, prunes tail tokens with prob &lt; 0.02 and samples 40 candidates — giving clean translations room to appear.</span></div>
             <div><span class="label">Role of LaBSE</span><span><code>LaBSE</code> re-ranks candidates against the source <strong>after</strong> generation to pick the best repair <span class="math">y<sub>p</sub></span> (distinct from using LaBSE as an input gate).</span></div>
           </div>
         </div>
@@ -719,13 +759,22 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
       <div class="slide-head"><span class="kicker">3. Training-time · Tang et al. (NAACL 2025)</span><span class="section-tag">Optimization objective</span></div>
       <div class="slide-main">
         <h2>Scaled CPO and mixing general quality data</h2>
-        <div class="eq">
-          <span><i>L′</i><sub><span class="rm">CPO</span></sub> = <i>L</i><sub><span class="rm">NLL</span></sub>(<i>x</i>, <i>y</i><sub><i>p</i></sub>) + <i>L′</i><sub><i>P</i></sub>(<i>x</i>, <i>y</i><sub><i>p</i></sub>, <i>y</i><sub><i>d</i></sub>), &nbsp;<span class="rm">scaled by</span> <i>β</i> <span class="rm">log</span></span>
-          <span class="frac"><span class="num"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>p</i></sub>)</span><span class="den"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>d</i></sub>)</span></span>
+        <div class="eq" style="flex-direction:column; gap:.3em; padding:.65cqw 1.1cqw;">
+          <div style="display:flex; align-items:center; justify-content:center; gap:.28em; flex-wrap:wrap;">
+            <span><i>L</i><span class="pr">′</span><sub><i>P</i></sub> = −𝔼 [ <span class="rm">log</span> <i>σ</i> ( <i>β</i> <span class="rm">log</span></span>
+            <span class="frac"><span class="num"><i>π</i><sub><i>θ</i></sub>(<i>y</i><sub><i>p</i></sub><span class="bar">|</span><i>x</i>)</span><span class="den"><i>π</i><sub><i>θ</i></sub>(<i>y</i><sub><i>d</i></sub><span class="bar">|</span><i>x</i>)</span></span>
+            <span>+ <i>β</i> <span class="rm">log</span></span>
+            <span class="frac"><span class="num"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>p</i></sub>)</span><span class="den"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>d</i></sub>)</span></span>
+            <span>) ] <span class="rm" style="color:var(--muted); font-size:.82em;">(Eq. 7)</span></span>
+            <span style="margin-left:1em;"><i>L</i><span class="pr">′</span><sub><span class="rm">CPO</span></sub> = <i>L</i><span class="pr">′</span><sub><i>P</i></sub> + <i>L</i><sub><span class="rm">NLL</span></sub> <span class="rm" style="color:var(--muted); font-size:.82em;">(Eq. 8)</span></span>
+          </div>
+          <div style="font-family:var(--sans); font-size:.76em; color:var(--muted); font-style:normal;">
+            <span class="math">π<sub>θ</sub></span>: policy LLM · <span class="math">y<sub>p</sub>, y<sub>d</sub></span>: clean vs. faulty translation · <span class="math">φ</span>: quality score (HS or COMET) · <span class="math">β</span>: scaling weight
+          </div>
         </div>
         <div class="clean-rows">
-          <div data-step="1"><span class="label">Preference term <span class="math">L′<sub>P</sub></span></span><span>Pushes the model away from faulty <span class="math">y<sub>d</sub></span> toward clean <span class="math">y<sub>p</sub></span>, weighted by the actual quality gap (<span class="math">φ</span> = HS for hallucination pairs, COMET for ALMA pairs).</span></div>
-          <div data-step="2"><span class="label">NLL term <span class="math">L<sub>NLL</sub></span></span><span>Acts like supervised fine-tuning on <span class="math">y<sub>p</sub></span> to keep fluency; using <span class="math">L′<sub>P</sub></span> alone collapses (3.556% HR, Table 6).</span></div>
+          <div data-step="1"><span class="label">Scaling in <span class="math">L′<sub>P</sub></span></span><span>Quality gap <span class="math">β log[φ(x,y<sub>p</sub>)/φ(x,y<sub>d</sub>)]</span> sits <strong>inside the sigmoid</strong> of Eq. 7, weighting each pair by how severe the hallucination gap is.</span></div>
+          <div data-step="2"><span class="label">NLL term <span class="math">L<sub>NLL</sub></span></span><span>Added in Eq. 8 to anchor fluency on <span class="math">y<sub>p</sub></span>; using <span class="math">L′<sub>P</sub></span> alone collapses to 3.556% HR (Table 6).</span></div>
           <div data-step="3"><span class="label">Why mix <span class="math">D<sub>alma</sub></span>?</span><span>Training only on hallucination triplets (<span class="math">M<sub>p</sub></span>) drops WMT’23 COMET by <strong>−1.0</strong> (81.8 → 80.8); mixing <span class="math">D<sub>alma</sub></span> (<span class="math">M<sub>p+a</sub></span>) recovers COMET to <strong>81.6</strong>.</span></div>
         </div>
         <p class="takeaway">Combining quality-scaled preference loss with general translation pairs cuts hallucinations without sacrificing fluency.</p>
@@ -738,16 +787,30 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
       <div class="slide-head"><span class="kicker">3. Training-time · Tang et al. (NAACL 2025)</span><span class="section-tag">Results, cost &amp; limits</span></div>
       <div class="slide-main">
         <h2>96% hallucination reduction, but heavy offline compute</h2>
-        <table class="acad">
-          <thead><tr><th>Model (Tables 4 &amp; 6)</th><th class="num-col">Avg HR (%)</th><th class="num-col">WMT'23 COMET</th><th>Compute &amp; scope notes</th></tr></thead>
-          <tbody>
-            <tr><td>NLLB-3.3B</td><td class="num-col">1.743%</td><td class="num-col">75.9</td><td>Encoder–decoder baseline</td></tr>
-            <tr><td>ALMA-7B-R (Baseline)</td><td class="num-col">0.127%</td><td class="num-col">81.8</td><td>Mining <span class="math">D<sub>m</sub></span> took <strong>~1,150 V100 GPU hours</strong> (App. B)</td></tr>
-            <tr><td><span class="math">L<sub>NLL</sub></span> only / SFT (<span class="math">D<sub>m</sub><sup>dev</sup></span>)</td><td class="num-col">0.078%</td><td class="num-col">—</td><td>Table 6 ablation: weaker than Scaled CPO (0.005%)</td></tr>
-            <tr class="blue-hl"><td>Scaled CPO + ALMA (<span class="math">M<sub>p+a</sub></span>)</td><td class="num-col">0.005% (−96%)</td><td class="num-col">81.6</td><td>Trained on <strong>8× H100</strong> (&lt; 1 hr); <strong>En → X only</strong></td></tr>
-          </tbody>
-        </table>
-        <p class="takeaway">Zero test-time overhead comes at the price of ~1,150 V100 hours of offline mining, an external QE detector, and En→X scope.</p>
+        <div class="cols-2">
+          <table class="acad">
+            <thead><tr><th>Test set <span class="math">D<sub>m</sub><sup>test</sup></span> (Table 4)</th><th class="num-col">Avg HR (%)</th><th class="num-col">COMET</th></tr></thead>
+            <tbody>
+              <tr><td>NLLB-3.3B</td><td class="num-col">1.743%</td><td class="num-col">75.9</td></tr>
+              <tr><td>ALMA-7B-R (Baseline)</td><td class="num-col">0.127%</td><td class="num-col">81.8</td></tr>
+              <tr><td>Scaled CPO (<span class="math">M<sub>p</sub></span>)</td><td class="num-col">0.005%</td><td class="num-col">80.8</td></tr>
+              <tr class="blue-hl"><td>Scaled CPO + ALMA (<span class="math">M<sub>p+a</sub></span>)</td><td class="num-col">0.005% (−96%)</td><td class="num-col">81.6</td></tr>
+            </tbody>
+          </table>
+          <table class="acad">
+            <thead><tr><th>Loss ablation on <span class="math">D<sub>m</sub><sup>dev</sup></span> (Table 6)</th><th class="num-col">Avg HR (%)</th></tr></thead>
+            <tbody>
+              <tr><td>ALMA-7B-R (dev baseline)</td><td class="num-col">0.127%</td></tr>
+              <tr><td><span class="math">L′<sub>P</sub></span> only (preference only)</td><td class="num-col">3.556%</td></tr>
+              <tr><td><span class="math">L<sub>NLL</sub></span> only (SFT on repairs)</td><td class="num-col">0.078%</td></tr>
+              <tr class="blue-hl"><td><span class="math">L′<sub>CPO</sub></span> (<span class="math">M<sub>p</sub></span>, full loss)</td><td class="num-col">0.005%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="box">
+          <p><strong>Compute &amp; scope:</strong> Mining <span class="math">D<sub>m</sub></span> took <strong>~1,150 V100 GPU hours</strong> (App. B); CPO training used <strong>8× H100</strong> (&lt;1h); evaluated on <strong>En → X only</strong> with external <code>BLASER 2.0-QE</code>.</p>
+        </div>
+        <p class="takeaway">Test results (Table 4) and dev ablations (Table 6) confirm CPO beats SFT with zero test-time latency, at high offline cost.</p>
       </div>
       <footer class="slide-foot"><span>Tang et al. (2025), §5.2 (Table 4), §6.2 (Table 6), App. B, Limitations (p. 3419).</span><span>14</span></footer>
     </section>
@@ -760,7 +823,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         <table class="acad">
           <thead><tr><th>Method</th><th>Target &amp; stage</th><th>Key evidence</th><th>Main trade-off / untested gap</th></tr></thead>
           <tbody>
-            <tr><td><strong>Benkirane et al. (2024)</strong></td><td>Detection (post-MT)</td><td><code>Llama3-70B</code> 0.63 HRL MCC; <code>SONAR</code> 0.65 <code>ZH→EN</code></td><td>Detects only; 8B judges fail; HRL≠LRL.</td></tr>
+            <tr><td><strong>Benkirane et al. (2024)</strong></td><td>Detection (post-MT)</td><td><code>Llama3-70B</code> 0.63 HRL MCC; <code>SONAR</code> 0.65 <code>ZH→EN</code></td><td>Detects only; Llama3-8B excluded; HRL≠LRL.</td></tr>
             <tr><td><strong>Sennrich et al. (2024)</strong></td><td>Decoding-time</td><td>−67–83% chrF2&lt;10; −75–92% TNG loops</td><td>Parallel passes on all inputs; −0.6 chrF2 on HRL.</td></tr>
             <tr><td><strong>Tang et al. (2025)</strong></td><td>Training-time (CPO)</td><td>−96% HR (0.005%); LaBSE repair 99.6% MR</td><td>~1,150 V100h + 8× H100; En → X only.</td></tr>
           </tbody>
@@ -1030,22 +1093,22 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         </div>
         <p class="takeaway">Dev pilot gate: if baseline HR &lt; 5%, we add a weaker model (1.5B / NLLB) or noisy subset before locking test.</p>
       </div>
-      <footer class="slide-foot"><span>Following HAT (2026) &amp; Benkirane’s 8B warning; prompts, JSON schema, and runtime plan in report.</span><span>18</span></footer>
+      <footer class="slide-foot"><span>Following HAT (2026) &amp; Benkirane’s Llama3-8B exclusion; prompts, JSON schema, and runtime plan in report.</span><span>18</span></footer>
     </section>
 
-    <!-- SLIDE 19: CONCLUSION & FUTURE WORK -->
+    <!-- SLIDE 19: CONCLUSION -->
     <section class="slide" id="slide-19">
-      <div class="slide-head"><span class="kicker">Conclusion &amp; future work</span><span class="section-tag">Summary &amp; next steps</span></div>
+      <div class="slide-head"><span class="kicker">Conclusion</span><span class="section-tag">Core takeaways</span></div>
       <div class="slide-main">
-        <h2>Key takeaways and error-driven next steps</h2>
+        <h2>What the three papers establish—and leave open</h2>
         <div class="arrow-rows">
-          <div data-step="1"><span><strong>Detection</strong> (Benkirane) is cheap on HRLs, not enough alone</span><span style="color:var(--blue);font-weight:700">→</span><span>Upgrade gate to reference-free QE (<code>COMETKiwi</code>) if embedding misses subtle additions.</span></div>
-          <div data-step="2"><span><strong>Decoding</strong> (Sennrich) cuts loops, hurts clean HRLs</span><span style="color:var(--blue);font-weight:700">→</span><span>Apply contrastive decoding selectively only on flagged sentences.</span></div>
-          <div data-step="3"><span><strong>Training</strong> (Tang) cuts HR 96%, needs heavy compute</span><span style="color:var(--blue);font-weight:700">→</span><span>Mine <code>VLSP train</code> error–repair pairs for LoRA-SFT / CPO if inference revision leaves gaps.</span></div>
+          <div data-step="1"><span><strong>Detection</strong> (Benkirane, 2024)</span><span style="color:var(--blue);font-weight:700">→</span><span>Embeddings &amp; large LLMs flag HRL errors without references, <strong>but</strong> cannot locate spans or fix outputs.</span></div>
+          <div data-step="2"><span><strong>Decoding</strong> (Sennrich, 2024)</span><span style="color:var(--blue);font-weight:700">→</span><span>Contrastive rescoring cuts loops &amp; defects training-free, <strong>but</strong> runs on every input and slightly hurts clean HRLs.</span></div>
+          <div data-step="3"><span><strong>Training</strong> (Tang, 2025)</span><span style="color:var(--blue);font-weight:700">→</span><span>Scaled CPO cuts HR by 96% with zero test-time latency, <strong>but</strong> shifts heavy mining &amp; GPU cost offline.</span></div>
         </div>
-        <p class="takeaway">Starting with lightweight inference revision lets us measure real Zh → Vi errors before investing in heavier training.</p>
+        <p class="takeaway">Mitigating MT hallucinations trades off detection coverage, inference latency, and offline training cost across stages.</p>
       </div>
-      <footer class="slide-foot"><span>Future directions aligned with LM-code_requirements.pdf §II.8.</span><span>19</span></footer>
+      <footer class="slide-foot"><span>Summary across Benkirane et al. (2024), Sennrich et al. (2024), and Tang et al. (2025).</span><span>19</span></footer>
     </section>
 
     <!-- SLIDE 20: REFERENCES -->
