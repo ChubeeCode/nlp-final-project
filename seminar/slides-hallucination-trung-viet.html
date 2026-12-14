@@ -864,7 +864,7 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
         <h2>96% hallucination reduction, but heavy offline compute</h2>
         <div class="cols-2">
           <table class="acad">
-            <thead><tr><th>Test set <span class="math">D<sub>m</sub><sup>test</sup></span> (Table 4)</th><th class="num-col">Avg HR (%)</th><th class="num-col">COMET</th></tr></thead>
+            <thead><tr><th>Test results (Table 4)</th><th class="num-col">Avg HR (%)<br><span class="math">D<sub>m</sub><sup>test</sup></span></th><th class="num-col">COMET<br>WMT’23</th></tr></thead>
             <tbody>
               <tr><td>NLLB-3.3B</td><td class="num-col">1.743%</td><td class="num-col">75.9</td></tr>
               <tr><td>ALMA-7B-R (Baseline)</td><td class="num-col">0.127%</td><td class="num-col">81.8</td></tr>
@@ -883,9 +883,11 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
           </table>
         </div>
         <div class="box">
-          <p><strong>Compute &amp; scope:</strong> Mining <span class="math">D<sub>m</sub></span> took <strong>~1,150 V100 GPU hours</strong> (App. B); CPO training used <strong>8× H100</strong> (&lt;1h); evaluated on <strong>En → X only</strong> with external <code>BLASER 2.0-QE</code>.</p>
+          <p><strong>Evaluation inference:</strong> ~1,150 V100 GPU-hours on large <span class="math">D<sub>m</sub><sup>dev/test</sup></span> sets, not total experiment cost.<br>
+          <strong>LoRA fine-tuning:</strong> 8× H100, typically &lt;1 hour.<br>
+          <strong>Scope:</strong> En → X only. HR uses external <code>BLASER 2.0-QE</code> with HS ≥ 0.5.</p>
         </div>
-        <p class="takeaway">Test results (Table 4) and dev ablations (Table 6) confirm CPO beats SFT with zero test-time latency, at high offline cost.</p>
+        <p class="takeaway">96% relative HR reduction, with COMET slightly lower (81.8 → 81.6). No extra detection or repair passes at deployment.</p>
       </div>
       <footer class="slide-foot"><span>Tang et al. (2025), §5.2 (Table 4), §6.2 (Table 6), App. B, Limitations (p. 3419).</span><span>14</span></footer>
     </section>
@@ -900,11 +902,12 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
           <tbody>
             <tr><td><strong>Benkirane et al. (2024)</strong></td><td>Detection (post-MT)</td><td><code>Llama3-70B</code> 0.63 HRL MCC; <code>SONAR</code> 0.65 <code>ZH→EN</code></td><td>Detects only; Llama3-8B excluded; HRL≠LRL.</td></tr>
             <tr><td><strong>Sennrich et al. (2024)</strong></td><td>Decoding-time</td><td>−67–83% chrF2&lt;10; −75–92% TNG loops</td><td>Parallel passes on all inputs; −0.6 chrF2 on HRL.</td></tr>
-            <tr><td><strong>Tang et al. (2025)</strong></td><td>Training-time (CPO)</td><td>−96% HR (0.005%); LaBSE repair 99.6% MR</td><td>~1,150 V100h + 8× H100; En → X only.</td></tr>
+            <tr><td><strong>Tang et al. (2025)</strong></td><td>Training-time (CPO)</td><td>−96% relative HR (0.005%); COMET 81.8 → 81.6; no extra detect–repair passes.</td><td>Dev/test inference: ~1,150 V100 GPU-hours.<br>LoRA: 8× H100, typically &lt;1h.<br>En → X only.</td></tr>
           </tbody>
         </table>
         <div class="box" data-step="1">
-          <p><strong>Key takeaway for our project:</strong> Training CPO is out of reach on student GPUs, uniform decoding hurts clean drafts, and detection alone leaves errors unfixed — motivating a <strong>selective inference-time revision</strong> hypothesis.</p>
+          <p><strong>Our project hypothesis:</strong> Detect suspicious Chinese → Vietnamese translations, then revise only flagged sentences against the source. Test whether this reduces hallucinations while preserving quality and limiting revision cost.</p>
+          <p style="margin-top:.5cqw; font-size:.86em; color:var(--muted)">Tang’s full setup is costly to reproduce. Smaller CPO experiments remain possible.</p>
         </div>
       </div>
       <footer class="slide-foot"><span>Distinguishing published author results from our group’s inference-time hypothesis.</span><span>15</span></footer>
