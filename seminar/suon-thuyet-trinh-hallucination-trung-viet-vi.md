@@ -1,6 +1,6 @@
 # Giảm ảo giác trong dịch máy bằng mô hình ngôn ngữ lớn
 
-**Kịch bản thuyết trình tiếng Việt (Flow 2)** · 20 slide · ~15 phút · 4 người nói
+**Kịch bản thuyết trình tiếng Việt (Flow 2)** · 19 slide · ~15 phút · 4 người nói
 
 - **Thành viên:** Nguyễn Chánh Chương · Phạm Hữu Nam · Huỳnh Chí Tôn · Bùi Nguyễn Đức Trọng
 - **Môn học:** CS418 Xử lý ngôn ngữ tự nhiên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM
@@ -39,32 +39,32 @@
 ### Slide 05. Thiết lập thực nghiệm Detection trên HalOmi (Benkirane et al., 2024) (bấm hiệu ứng 3 bước)
 **Trên màn hình** · Bấm `→` mở lần lượt 3 dòng: Tập con HalOmi → Gộp nhãn nhị phân → Vì sao dùng MCC.
 
-**Lời nói** · Mình xin bắt đầu với **trục 1: Phát hiện ảo giác sau dịch (Detection)** qua bài báo của Benkirane và cộng sự (EMNLP 2024 Findings). Trước khi so sánh các mô hình phát hiện, ta cần xem cách bài báo này thiết lập thực nghiệm trên bộ dữ liệu **HalOmi** (Dale et al., 2023). *(Bước 1)* Từ bộ HalOmi gốc (18 hướng, 2.865 cặp), Benkirane lọc riêng phần dịch tự nhiên không chèn nhiễu, lấy Đức–Anh (301 cặp) làm tập dev và 16 hướng còn lại (2.558 cặp) làm tập test. *(Bước 2)* Vì từng mức độ nặng/nhẹ trong HalOmi khá thưa, nhóm tác giả gộp cả 3 mức lỗi thành bài toán phân loại nhị phân `1` (có ảo giác) vs. `0` (sạch). *(Bước 3)* Và do nhóm giàu tài nguyên có tới 79–94% câu sạch, độ chính xác thông thường dễ gây ngộ nhận nên họ chọn hệ số tương quan Matthews (**MCC**) để chấm điểm bộ phát hiện.
+**Lời nói** · Mình xin bắt đầu với hướng tiếp cận đầu tiên — **Phát hiện ảo giác sau dịch (Detection)**. Trong thực tế, ta không có bản dịch mẫu để đối chiếu và cũng không thể kiểm tra tay từng câu, nên cần một bộ lọc tự động gắn cờ các câu nghi bịa đặt. Bài báo của Benkirane và cộng sự (EMNLP 2024 Findings) đóng vai trò như một **khảo sát thực nghiệm (empirical benchmark)**, đánh giá sức mạnh của các LLM và embedding đa ngôn ngữ so với mốc SOTA **BLASER 2.0-QE**. *(Bước 1)* Để làm phép so sánh đó, tác giả dùng tập **HalOmi** (Dale et al., 2023) — gồm 18 chiều dịch xuôi–ngược giữa các ngôn ngữ giàu và ít tài nguyên, với 2.865 cặp `(câu nguồn, bản dịch)` do người gán nhãn lỗi. Họ lọc bỏ phần nhiễu nhân tạo để giữ đúng bản dịch tự nhiên, lấy 301 cặp Đức–Anh làm tập dev và 16 chiều còn lại (2.558 cặp) làm tập test. *(Bước 2)* Vì từng mức độ nặng/nhẹ có quá ít mẫu, họ gộp cả 3 mức lỗi thành bài toán phân loại nhị phân: `1` (có ảo giác) và `0` (sạch). *(Bước 3)* Và do nhóm giàu tài nguyên có tới 79–94% câu sạch, độ chính xác thông thường dễ gây ngộ nhận nên họ dùng hệ số tương quan Matthews (**MCC**) để chấm điểm.
 
 ### Slide 06. Ba kiến trúc phát hiện không cần bản tham chiếu (bấm hiệu ứng 3 bước)
 **Trên màn hình** · Bấm `→` mở lần lượt 3 nhánh từ trên xuống.
 
-**Lời nói** · Trên cùng thiết lập nhị phân và thước đo MCC đó, Benkirane và cộng sự đưa ba nhóm kiến trúc vào thử nghiệm — tất cả đều chỉ nhận `(câu nguồn, bản dịch)` mà không cần bản tham chiếu. *(Bước 1)* Mốc SOTA cũ là **BLASER 2.0-QE**, chấm điểm chất lượng liên tục. *(Bước 2)* Nhóm thứ hai là 4 mô hình **Embedding đa ngôn ngữ** (`SONAR`, OpenAI, `Cohere`, `Mistral`): mã hóa riêng nguồn và dịch; nếu bản dịch bịa thêm nghĩa thì vector sẽ lệch nguồn, kéo độ tương đồng cosin xuống dưới ngưỡng `τ`, nên sẽ bị gắn cờ. Đáng chú ý là tác giả chỉ chốt một ngưỡng `τ` duy nhất trên tập dev Đức–Anh (`n = 301`) rồi áp thẳng sang 16 hướng kiểm thử còn lại chứ không tinh chỉnh riêng từng ngôn ngữ. *(Bước 3)* Nhóm thứ ba là 8 **LLM không tinh chỉnh** (`temperature = 0`), hỏi thẳng nhãn 0/1 — trong thiết lập này, `Llama3-8B` bị loại vì hiểu kém yêu cầu chấm của tác vụ.
+**Lời nói** · Trên cùng thiết lập nhị phân và thước đo MCC đó, Benkirane và cộng sự đưa ba nhóm kiến trúc vào thử nghiệm — tất cả đều chỉ nhận `(câu nguồn, bản dịch)` mà không cần bản tham chiếu. *(Bước 1)* Mốc SOTA cũ là **BLASER 2.0-QE**, chấm điểm chất lượng liên tục. *(Bước 2)* Nhóm thứ hai là 4 mô hình **Embedding đa ngôn ngữ** (`SONAR`, OpenAI, `Cohere`, `Mistral`): mã hóa riêng nguồn và dịch; nếu bản dịch bịa thêm nghĩa thì vector sẽ lệch nguồn, kéo độ tương đồng cosin xuống dưới ngưỡng `τ`, nên sẽ bị gắn cờ. Đáng chú ý là tác giả chỉ chốt một ngưỡng `τ` duy nhất trên tập dev Đức–Anh (`n = 301`) rồi áp thẳng sang 16 hướng kiểm thử còn lại chứ không tinh chỉnh riêng từng ngôn ngữ. *(Bước 3)* Nhóm thứ ba là 8 **LLM không tinh chỉnh** (`temperature = 0`, như `GPT-4/4o`, `Claude`, `Llama3-70B`), hỏi thẳng nhãn `0/1` mà không cần chỉnh ngưỡng.
 
 ### Slide 07. Kết quả phát hiện trên cặp giàu & ít tài nguyên (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Chỉ hình gốc `Figure 2` phía trên, rồi bấm `→` hiện 3 dòng tóm tắt phía dưới.
 
-**Lời nói** · Vậy trong ba kiến trúc đó, nhóm nào phát hiện tốt nhất? Nhìn vào `Figure 2`, hai cụm HRL bên trái cao vượt trội so với bốn cụm LRL bên phải. *(Bước 1)* Trên nhóm HRL, `Llama3-70B` đạt trung bình **0,63 MCC** so với **0,46** của `BLASER-QE` (riêng tiếng Trung ở Figure 15, `EN→ZH` đạt **0,78** và `ZH→EN` đạt **0,65** với `SONAR`). Sang nhóm LRL, tất cả đều tụt xuống dưới `0,35` (`Claude Sonnet` dẫn đầu nhóm LLM). Quan trọng hơn, phát hiện cấp câu chỉ mới **gắn cờ** chứ chưa chỉ ra vị trí lỗi và chưa sửa được câu dịch.
+**Lời nói** · Vậy trong ba kiến trúc đó, nhóm nào phát hiện tốt nhất? Nhìn vào `Figure 2`, hai cụm HRL bên trái cao vượt trội so với bốn cụm LRL bên phải. *(Bước 1)* Trên nhóm HRL, `Llama3-70B` đạt trung bình **0,63 MCC** so với **0,46** của `BLASER-QE`, và các mô hình embedding như `GPT emb` hay `SONAR` cũng vượt `BLASER-QE`. Sang nhóm LRL, tất cả đều tụt mạnh xuống dưới `0,40`: `BLASER-QE` vẫn dẫn đầu ở các cặp có tiếng Anh (`EN↔LRL`), nhưng khi bỏ tiếng Anh sang `ES↔LRL` thì tụt xuống `0,17` và `0,06`, thua `Claude Sonnet` và `GPT4o`. Quan trọng hơn, phát hiện cấp câu chỉ mới **gắn cờ** chứ chưa chỉ ra vị trí lỗi và chưa sửa được câu dịch.
 
 ### Slide 08. Giải mã tương phản (Sennrich et al., EACL 2024) (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Chỉ sơ đồ cơ chế từ 3 đầu vào đến điểm tương phản, rồi bấm `→` hiện công thức.
 
-**Lời nói** · Chính vì phát hiện sau dịch chưa sửa được câu, ta chuyển sang **trục 2: Can thiệp lúc giải mã (Decoding-time)** với bài báo của Sennrich và cộng sự (EACL 2024). Không cần huấn luyện lại mô hình, tại mỗi bước sinh token, phương pháp này lấy xác suất dưới câu nguồn thật trừ đi xác suất dưới một câu nguồn ngẫu nhiên `X′` (trọng số `0,7`) và dưới nhãn ngôn ngữ sai `l_y′` (trọng số `0,1`). *(Bước 1)* Nhờ công thức này, các token tách khỏi câu nguồn hoặc lạc sang ngôn ngữ khác bị phạt trực tiếp ngay lúc giải mã.
+**Lời nói** · Chính vì phát hiện sau dịch chưa sửa được câu, ta chuyển sang **trục 2: Giảm ảo giác lúc giải mã** của Sennrich và cộng sự (EACL 2024). Ý tưởng cốt lõi là giữ nguyên trọng số mô hình; tại mỗi bước sinh token, ta chạy song song 3 đầu vào qua cùng mô hình để phạt các token vẫn có xác suất cao dưới câu nguồn ngẫu nhiên hoặc ngôn ngữ sai. Chẳng hạn như trên hình, để dịch *“I like apples”* sang tiếng Pháp, ta đối chiếu với câu nguồn ngẫu nhiên (*“The train is late” → French*) và ngôn ngữ đích sai (*“I like apples” → Spanish*). *(Bước 1)* Theo công thức, việc trừ đi hai xác suất tương phản (`λ_src = 0,7`, `λ_lang = 0,1`) giúp mô hình xuất ra đúng *“J’aime les pommes”*.
 
 ### Slide 09. Kết quả theo nhóm tài nguyên (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Chỉ biểu đồ `Table 3` bên trái, rồi bấm `→` hiện 3 dòng tóm tắt bên phải.
 
-**Lời nói** · Khi áp dụng cơ chế giải mã tương phản đó lên `M2M-100` và `SMaLL-100` qua 57 chiều `Flores-101`, kết quả phân hóa rất rõ theo mức tài nguyên. *(Bước 1)* Ở đây, `chrF2` đo độ trùng khớp **character n-gram** (`nw = 0`, không dùng word n-gram), và ngưỡng `chrF2 < 10` chỉ là **chỉ báo thô (proxy)** cho các bản dịch lỗi nặng hoặc lạc ngôn ngữ — không phải nhãn ảo giác do người gán. Nhóm ít tài nguyên (`LRL X-branch`) hưởng lợi lớn nhất: tỷ lệ `chrF2 < 10` giảm từ **13,0% xuống 2,0%** và điểm dịch tăng `+3,3 chrF2`, còn lỗi lặp **TNG** giảm 75–92% trên toàn tập. Ngược lại, nhóm giàu tài nguyên vốn đã sạch (`0,0%` lỗi nặng) nên chịu mức phạt đồng loạt lại bị tụt nhẹ `−0,6 chrF2` (`61,3 → 60,7`, Table 1).
+**Lời nói** · Khi áp dụng cơ chế giải mã tương phản đó lên `M2M-100` và `SMaLL-100` qua **57 hướng dịch** của `Flores-101`, kết quả phân hóa rất rõ theo mức tài nguyên. *(Bước 1)* Ở đây, `chrF2` đo độ trùng khớp **character n-gram** (`nw = 0`, không dùng word n-gram), và ngưỡng `chrF2 < 10` chỉ là **chỉ báo thô (proxy)** cho các bản dịch lỗi nặng hoặc lạc ngôn ngữ — không phải nhãn ảo giác do người gán. Nhóm ít tài nguyên (`LRL X-branch`) hưởng lợi lớn nhất: tỷ lệ `chrF2 < 10` giảm từ **13,0% xuống 2,0%** và điểm dịch tăng `+3,3 chrF2`, còn lỗi lặp **TNG** giảm 75–92% trên toàn tập. Ngược lại, nhóm giàu tài nguyên vốn đã sạch (`0,0%` lỗi nặng) nên chịu mức phạt đồng loạt lại bị tụt nhẹ `−0,6 chrF2` (`61,3 → 60,7`, Table 1).
 
 ### Slide 10. Thử nghiệm bóc tách, LLM & Giới hạn thực tế (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Chỉ bảng `Table 5` bên trái, rồi bấm `→` hiện 3 dòng bên phải.
 
-**Lời nói** · Từ sự phân hóa đó, tác giả kiểm tra thêm chi phí tối thiểu và khả năng chạy trên LLM. Ở `Table 5`, chỉ dùng **1 câu tương phản ngẫu nhiên** đã thu được hầu hết mức cải thiện (`+1,34 chrF2`), tăng lên 2–3 câu chỉ thêm `0,1`. *(Bước 1)* Tuy nhiên, phần thử nghiệm trên LLM mới chỉ kiểm tra nhánh chống sai ngôn ngữ trên `Llama-2` cho Anh–Đức và Anh–Pháp. Nhìn chung, phương pháp này chạy song song cho **mọi câu** nên tốn độ trễ, cần truy cập xác suất token và làm giảm nhẹ câu sạch. *Chuyển ý:* Để khắc phục nhược điểm độ trễ lúc suy luận, bạn Tôn sẽ trình bày **trục 3: Can thiệp lúc huấn luyện** của Tang và cộng sự (2025).
+**Lời nói** · Từ sự phân hóa đó, tác giả kiểm tra thêm chi phí tối thiểu và khả năng chạy trên LLM. Ở `Table 5`, chỉ dùng **1 câu tương phản ngẫu nhiên** đã thu được hầu hết mức cải thiện (`+1,34 chrF2`), tăng lên 2–3 câu chỉ thêm `0,1`. *(Bước 1)* Trên LLM (`Figure 2` bên trái), họ thử nghiệm nhánh chống sai ngôn ngữ trên `Llama-2 Chat` cho Anh–Đức và Anh–Pháp, giúp giảm tỷ lệ dịch lạc ngôn ngữ từ **~6–9% xuống 0–2%** khi tăng `λ_lang` tới `0,7`. Nhìn chung, phương pháp này chạy song song cho **mọi câu** nên tốn độ trễ, cần truy cập xác suất token và làm giảm nhẹ câu sạch. *Chuyển ý:* Để khắc phục nhược điểm độ trễ lúc suy luận, bạn Tôn sẽ trình bày **trục 3: Can thiệp lúc huấn luyện** của Tang và cộng sự (2025).
 
 ---
 
@@ -98,30 +98,25 @@
 
 ---
 
-## Người 4 · Đề xuất đồ án, Kết luận & Tài liệu tham khảo (Slides 16–20 · ~3 phút)
+## Người 4 · Đề xuất đồ án & Tài liệu tham khảo (Slides 16–19 · ~3 phút)
 *Gợi ý: Bùi Nguyễn Đức Trọng*
 
-### Slide 16. Thích nghi cho cặp Trung → Việt ở bước suy luận
-**Trên màn hình** · Phân biệt rõ: Bài học từ paper (dòng 1), Giả thuyết của nhóm (dòng 2), và Điểm chưa kiểm chứng (dòng 3).
+### Slide 16. Thích nghi cho cặp Trung → Việt ở bước suy luận (bấm hiệu ứng 3 bước)
+**Trên màn hình** · Khung **Hypothesis** hiện sẵn phía trên; bấm `→` mở lần lượt 3 chặng sơ đồ: (1) Data → Draft → Gate, (2) Clean vs. 4 nhánh sửa A/B/C/★D, (3) Evaluation.
 
-**Lời nói** · Từ các bài học trên, nhóm đặt một câu hỏi nghiên cứu cụ thể: trên cặp Trung → Việt, nếu chỉ gắn cờ các bản nháp nghi ngờ (lệch embedding hoặc sót chữ Hán) rồi yêu cầu LLM **đối chiếu bản nháp với câu nguồn trước khi viết lại**, liệu 1 lượt sửa có giảm ảo giác tốt hơn dịch lại thông thường? Nhóm tách bạch rõ: Tang dùng `LaBSE` để xếp hạng ứng viên; việc dùng `LaBSE` làm cổng lọc đầu vào và khả năng tự kiểm chứng của mô hình 3B trên Trung–Việt là giả thuyết nhóm cần thực nghiệm kiểm chứng.
+**Lời nói** · Từ các bài học trên, đây là toàn cảnh giả thuyết và quy trình thực nghiệm của nhóm cho cặp Trung → Việt: nếu chỉ gắn cờ các bản nháp nghi ngờ rồi yêu cầu LLM **đối chiếu bản nháp với câu nguồn trước khi viết lại**, liệu 1 lượt sửa có giảm ảo giác tốt hơn dịch lại mù mà không làm hỏng câu sạch? *(Bước 1)* Từ dữ liệu `VLSP 2022`, `Qwen2.5-3B` dịch nháp 1 lượt `y₀`, sau đó đi qua cổng lọc chọn lọc kiểm tra sót chữ Hán hoặc độ lệch `LaBSE < τ`. *(Bước 2)* Câu sạch giữ nguyên `y₀` cho cả 4 nhánh mà không tốn thêm lượt gọi; chỉ các câu bị gắn cờ mới chạy đối chứng 1 lượt sửa giữa A (gốc), B (dịch lại mù), C (sửa thẳng) và **D (đối chiếu nguồn rồi viết lại)**. *(Bước 3)* Cuối cùng cả câu sạch và câu đã sửa đều được đánh giá mù theo 3 trục: tỷ lệ ảo giác, chất lượng dịch và tác dụng phụ. Nhóm lưu ý rõ: dùng `LaBSE` làm cổng lọc đầu vào và khả năng tự kiểm chứng của mô hình 3B là giả thuyết cần kiểm chứng thực nghiệm trên Kaggle 2× T4.
 
-### Slide 17. Vì sao chọn dữ liệu VLSP 2022 (ViBidirectionMT-Eval)?
-**Trên màn hình** · Chỉ bảng chia tập và khung lưu ý màu vàng bên dưới.
+### Slide 17. Bộ dữ liệu VLSP 2022 & Cấu trúc mẫu đánh giá
+**Trên màn hình** · Bảng chi tiết 3 tập VLSP 2022 ở trên; 2 khung minh họa cụ thể 1 mẫu gốc (trái) → bản ghi sau khi sinh & gán nhãn (phải) ở dưới.
 
-**Lời nói** · Để kiểm chứng câu hỏi này, nhóm cần nguồn tiếng Trung hiện đại đi kèm bản tham chiếu tiếng Việt chuẩn và tập dev/test tách biệt. Bộ **VLSP 2022** đáp ứng đúng với 300.348 cặp train, 1.000 dev và 1.000 test. Hai điểm thiếu hụt cần xử lý: thứ nhất, dữ liệu song ngữ chưa có sẵn nhãn ảo giác nên nhóm phải sinh bản dịch và bổ sung nhãn; thứ hai, Hugging Face yêu cầu duyệt quyền tải nên nếu hết Ngày 2 chưa được duyệt, nhóm chuyển sang bộ mở **FLORES-200** (`zho_Hans → vie_Latn`).
+**Lời nói** · Về dữ liệu, nhóm sử dụng cặp Trung → Việt trong **VLSP 2022** (`ViBidirectionMT-Eval`) với 3 tập chính thức tách biệt: 300.348 câu train (cho ví dụ few-shot hoặc tinh chỉnh `LoRA-SFT / CPO` tùy chọn), 1.000 câu dev để tinh chỉnh ngưỡng `LaBSE τ` và chốt prompt, cùng 1.000 câu test hoàn toàn độc lập để đánh giá A/B/C/D. Như minh họa ở dưới, vì VLSP gốc chỉ cung cấp cặp song ngữ `(source_zh, ref_vi)` chưa có nhãn ảo giác, nên nhóm sẽ cho `Qwen2.5-3B` dịch tạo `final_vi`, ghi lại tín hiệu cổng lọc `gate` và gán nhãn JSON bằng LLM giám khảo để hình thành tập đánh giá hoàn chỉnh.
 
-### Slide 18. Phạm vi kiểm chứng và tiêu chí thành công
-**Trên màn hình** · Đi qua 3 dòng: Phạm vi & đối chứng, Tiêu chí thắng, Tính kiểm chứng được.
+### Slide 18. Đánh giá thành công: Ảo giác, Chất lượng dịch & Chi phí (bấm hiệu ứng 3 bước)
+**Trên màn hình** · Bấm `→` xổ lần lượt 3 hàng từ trên xuống dưới: `Q1` (Giảm ảo giác) → `Q2` (Chất lượng dịch) → `Q3` (Chi phí từng nhánh).
 
-**Lời nói** · Nhóm giới hạn phạm vi ở dịch câu đơn Trung → Việt bằng suy luận trên `Qwen2.5-3B-Instruct` trên Kaggle 2× T4, so sánh bản gốc 1 lượt với dịch lại/sửa trực tiếp và sửa có đối chiếu nguồn trên cùng các câu bị gắn cờ. Tiêu chí thắng là giảm tỷ lệ ảo giác (theo dõi song song lỗi bỏ sót, lỗi mới và rò chữ Hán) mà không làm giảm `chrF++` hay `COMET-22`. Theo bài học từ HAT (2026) và lưu ý loại `Llama3-8B` của Benkirane, nhóm dùng giám khảo LLM đủ mạnh khác họ mô hình dịch xuất kèm đoạn lỗi và lý do, có 2 người đọc song ngữ kiểm chéo. Nếu đợt thử trên dev có tỷ lệ ảo giác dưới 5%, nhóm sẽ bổ sung mô hình yếu hơn hoặc tập câu nhiễu trước khi khóa test.
+**Lời nói** · Để chứng minh nhánh nào thật sự thắng, nhóm đánh giá theo ba câu hỏi từ trên xuống dưới. *(Bước 1 — Q1)* Nhánh nào giảm ảo giác tốt nhất mà không đẻ thêm lỗi mới, sót chữ Hán hay lỗi fallback? Ta chấm mù hoàn toàn bằng LLM giám khảo đủ mạnh (> 8B, khác họ Qwen, xuất kèm đoạn lỗi + lý do), so lần lượt `A → B → C → D` trên cùng các câu bị gắn cờ. *(Bước 2 — Q2)* Giảm ảo giác có làm tụt chất lượng dịch không? Ta đo `chrF++` và `COMET-22` trên đủ 1.000 câu test để đảm bảo nhánh sửa không cắt bớt nghĩa nguồn. *(Bước 3 — Q3)* Chi phí tính toán từng nhánh ra sao? Trên cùng cấu hình Kaggle 2× T4, nhánh A tốn `N` lượt; B và C tốn `N + K` lượt cho đúng `K` câu bị gắn cờ; còn nhánh đề xuất D cũng chỉ tốn `N + K` lượt cộng thêm 1 dòng soi lỗi ngắn. Cuối cùng, nếu pilot trên dev có tỷ lệ ảo giác dưới 5%, nhóm sẽ bổ sung mô hình yếu hơn hoặc tập câu nhiễu trước khi khóa test.
 
-### Slide 19. Kết luận: Những điều cốt lõi rút ra từ 3 nghiên cứu (bấm hiệu ứng 3 bước)
-**Trên màn hình** · Bấm `→` mở từng dòng tổng kết qua 3 trục: Detection → Decoding → Training.
-
-**Lời nói** · Tổng kết lại những gì ba nghiên cứu đã chứng minh và để ngỏ: *(Bước 1)* Về **Detection** (Benkirane, 2024), embedding và LLM lớn giúp gắn cờ lỗi ở nhóm giàu tài nguyên mà không cần bản tham chiếu, nhưng chưa định vị hay sửa được câu lỗi. *(Bước 2)* Về **Decoding** (Sennrich, 2024), giải mã tương phản giảm mạnh lỗi lặp mà không cần train, nhưng áp dụng đồng loạt gây tốn độ trễ và tụt nhẹ điểm câu sạch. *(Bước 3)* Về **Training** (Tang, 2025), Scaled CPO giảm 96% ảo giác với độ trễ test bằng 0, nhưng đẩy toàn bộ chi phí lọc và GPU về khâu ngoại tuyến. Như vậy, giảm ảo giác luôn là bài toán đánh đổi giữa độ phủ phát hiện, độ trễ suy luận và chi phí huấn luyện. Các hướng nâng cấp chi tiết cho đồ án nhóm xin trao đổi thêm ở phần Q&A.
-
-### Slide 20. Tài liệu tham khảo
+### Slide 19. Tài liệu tham khảo
 **Trên màn hình** · Giữ nguyên trang tài liệu tham khảo khi trả lời Q&A.
 
 **Lời nói** · Đây là danh sách đầy đủ các bài báo, mô hình, bộ dữ liệu và độ đo nhóm sử dụng. Cảm ơn thầy và các bạn đã lắng nghe, nhóm mình rất mong nhận được câu hỏi và góp ý ạ.
