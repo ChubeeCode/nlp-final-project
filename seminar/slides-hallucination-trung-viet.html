@@ -388,13 +388,13 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
           <line x1="225" y1="206" x2="260" y2="206" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
           <rect x="265" y="176" width="445" height="60" rx="5" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
           <text x="282" y="200" font-size="14" class="t-blue">3. Zero-shot LLMs (8 models, temp=0, max 15 tok)</text>
-          <text x="282" y="220" font-size="12">Direct binary prompt (GPT-4/4o, Claude, Llama3-70B; 8B excluded)</text>
+          <text x="282" y="220" font-size="12">Direct binary prompt (GPT-4/4o, Claude, Llama3-70B, Command-R, Mistral)</text>
           <line x1="710" y1="206" x2="755" y2="206" stroke="#0b46c4" stroke-width="1.8" marker-end="url(#arr6)"/>
           <rect x="760" y="182" width="185" height="48" rx="4" fill="#eef3fc" stroke="#0b46c4"/>
           <text x="852" y="211" text-anchor="middle" font-size="13" class="t-blue">Binary verdict (0 / 1)</text>
           </g>
         </svg>
-        <p class="takeaway">Embeddings tune one threshold on DE↔EN (n=301); Llama3-8B was excluded for poor task understanding in this setup.</p>
+        <p class="takeaway">Embeddings tune a single threshold on DE↔EN (n=301); zero-shot LLMs output a direct 0/1 verdict without tuning.</p>
       </div>
       <footer class="slide-foot"><span>Benkirane et al. (EMNLP 2024 Findings), Fig. 3.</span><span>6</span></footer>
     </section>
@@ -420,33 +420,50 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
     <section class="slide" id="slide-8">
       <div class="slide-head"><span class="kicker">2. Decoding-time · Sennrich et al. (EACL 2024)</span><span class="section-tag">Motivation &amp; mechanism</span></div>
       <div class="slide-main">
-        <h2>Source- &amp; Language-Contrastive Decoding</h2>
+        <h2>Source &amp; Language-Contrastive Decoding</h2>
         <svg class="diagram" viewBox="0 0 960 165">
           <defs><marker id="arr8" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0b46c4"/></marker></defs>
-          <rect x="10" y="8" width="290" height="42" rx="4" fill="#d1fae5" stroke="#047857"/>
-          <text x="155" y="26" text-anchor="middle" font-size="13" class="t-green">+ True input (X, l<tspan dy="3" font-size="9.5">y</tspan><tspan dy="-3">)</tspan></text>
-          <text x="155" y="42" text-anchor="middle" font-size="12">Translate “I like apples” → French</text>
+          <!-- Col 1: 3 Inputs -->
+          <rect x="10" y="8" width="245" height="42" rx="4" fill="#d1fae5" stroke="#047857"/>
+          <text x="132" y="26" text-anchor="middle" font-size="12.5" class="t-green">+ True input (X, l<tspan dy="3" font-size="9">y</tspan><tspan dy="-3">)</tspan></text>
+          <text x="132" y="42" text-anchor="middle" font-size="11.5">“I like apples” → French</text>
 
-          <rect x="10" y="61" width="290" height="42" rx="4" fill="#fee2e2" stroke="#b91c1c"/>
-          <text x="155" y="79" text-anchor="middle" font-size="13" class="t-red">− Source-contrastive (X′)</text>
-          <text x="155" y="95" text-anchor="middle" font-size="12">Random “The train is late” → French</text>
+          <rect x="10" y="61" width="245" height="42" rx="4" fill="#fee2e2" stroke="#b91c1c"/>
+          <text x="132" y="79" text-anchor="middle" font-size="12.5" class="t-red">− Source-contrastive (X′)</text>
+          <text x="132" y="95" text-anchor="middle" font-size="11.5">Random “The train is late” → Fr</text>
 
-          <rect x="10" y="114" width="290" height="42" rx="4" fill="#fef3c7" stroke="#b45309"/>
-          <text x="155" y="132" text-anchor="middle" font-size="13" font-weight="700">− Language-contrastive (l<tspan dy="3" font-size="9.5">y′</tspan><tspan dy="-3">)</tspan></text>
-          <text x="155" y="148" text-anchor="middle" font-size="12">Translate “I like apples” → Spanish</text>
+          <rect x="10" y="114" width="245" height="42" rx="4" fill="#fef3c7" stroke="#b45309"/>
+          <text x="132" y="132" text-anchor="middle" font-size="12.5" font-weight="700">− Lang-contrastive (l<tspan dy="3" font-size="9">y′</tspan><tspan dy="-3">)</tspan></text>
+          <text x="132" y="148" text-anchor="middle" font-size="11.5">“I like apples” → Spanish</text>
 
-          <line x1="305" y1="29" x2="395" y2="75" stroke="#0b46c4" stroke-width="1.8"/>
-          <line x1="305" y1="82" x2="395" y2="82" stroke="#b91c1c" stroke-width="1.8"/>
-          <line x1="305" y1="135" x2="395" y2="89" stroke="#b45309" stroke-width="1.8"/>
+          <!-- Arrows Col 1 -> Col 2 -->
+          <line x1="255" y1="29" x2="298" y2="29" stroke="#047857" stroke-width="1.6" marker-end="url(#arr8)"/>
+          <line x1="255" y1="82" x2="298" y2="82" stroke="#b91c1c" stroke-width="1.6" marker-end="url(#arr8)"/>
+          <line x1="255" y1="135" x2="298" y2="135" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr8)"/>
 
-          <rect x="400" y="46" width="280" height="72" rx="5" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
-          <text x="540" y="74" text-anchor="middle" font-size="14" font-weight="700">Contrastive Token Score</text>
-          <text x="540" y="96" text-anchor="middle" font-size="12" class="t-muted">λ<tspan dy="3" font-size="9.5">src</tspan><tspan dy="-3"> = 0.7 · λ</tspan><tspan dy="3" font-size="9.5">lang</tspan><tspan dy="-3"> = 0.1</tspan></text>
+          <!-- Col 2: Frozen Model -->
+          <rect x="303" y="12" width="168" height="140" rx="5" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4"/>
+          <text x="387" y="56" text-anchor="middle" font-size="13.5" font-weight="700">Frozen MT / LLM</text>
+          <text x="387" y="77" text-anchor="middle" font-size="11.5" class="t-muted">3 parallel forward</text>
+          <text x="387" y="94" text-anchor="middle" font-size="11.5" class="t-muted">passes per token step</text>
+          <text x="387" y="118" text-anchor="middle" font-size="11" class="t-blue">→ p_true, p_src, p_lang</text>
 
-          <line x1="685" y1="82" x2="740" y2="82" stroke="#0b46c4" stroke-width="2" marker-end="url(#arr8)"/>
-          <rect x="745" y="54" width="205" height="56" rx="4" fill="#f3f4f6" stroke="#111827"/>
-          <text x="847" y="78" text-anchor="middle" font-size="13" font-weight="700">J’aime les pommes</text>
-          <text x="847" y="97" text-anchor="middle" font-size="11.5" class="t-muted">Source-grounded &amp; on-target</text>
+          <!-- Arrow Col 2 -> Col 3 -->
+          <line x1="471" y1="82" x2="514" y2="82" stroke="#0b46c4" stroke-width="2" marker-end="url(#arr8)"/>
+
+          <!-- Col 3: Subtract & Rescore -->
+          <rect x="520" y="42" width="215" height="80" rx="5" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.5"/>
+          <text x="627" y="69" text-anchor="middle" font-size="13.5" font-weight="700">Contrastive Token Score</text>
+          <text x="627" y="90" text-anchor="middle" font-size="11.5" class="t-blue">p_true − 0.7·p_src − 0.1·p_lang</text>
+          <text x="627" y="108" text-anchor="middle" font-size="10.5" class="t-muted">Penalizes detached/off-target tokens</text>
+
+          <!-- Arrow Col 3 -> Col 4 -->
+          <line x1="735" y1="82" x2="774" y2="82" stroke="#0b46c4" stroke-width="2" marker-end="url(#arr8)"/>
+
+          <!-- Col 4: Output -->
+          <rect x="780" y="52" width="170" height="60" rx="4" fill="#f3f4f6" stroke="#111827"/>
+          <text x="865" y="77" text-anchor="middle" font-size="13" font-weight="700">J’aime les pommes</text>
+          <text x="865" y="97" text-anchor="middle" font-size="11" class="t-muted">Source-grounded &amp; on-target</text>
         </svg>
         <div class="eq" data-step="1">
           <span><i>s</i>(<i>Y</i>, <i>X</i>) =</span>
