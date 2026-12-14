@@ -1,6 +1,6 @@
 # Mitigating Hallucinations in LLM Translation
 
-**Seminar outline and speaker script (Flow 2)** · 20 slides · ~15 minutes · 4 speakers
+**Seminar outline and speaker script (Flow 2)** · 19 slides · ~15 minutes · 4 speakers
 
 - **Presenters:** Nguyễn Chánh Chương · Phạm Hữu Nam · Huỳnh Chí Tôn · Bùi Nguyễn Đức Trọng
 - **Course:** CS418 Natural Language Processing, University of Science, VNU-HCM
@@ -98,7 +98,7 @@
 
 ---
 
-## Speaker 4 · Project Proposal, Takeaways & References (Slides 16–20 · ~3 min)
+## Speaker 4 · Project Proposal & References (Slides 16–19 · ~3 min)
 *Suggested speaker: Bùi Nguyễn Đức Trọng*
 
 ### Slide 16. Adapting lessons to Chinese → Vietnamese at inference (3 steps)
@@ -116,12 +116,7 @@
 
 **Say** · To judge which branch truly wins, we evaluate three questions top-to-bottom. *(Step 1 — Q1)* Which branch cuts hallucinations best without introducing new errors, Han leakage, or fallbacks? We run fully automated blind evaluation with a capable different-family LLM judge (>8B, outputting span and reason), isolating `A → B → C → D` on identical flagged IDs. *(Step 2 — Q2)* Does cutting hallucinations hurt translation quality? We score `chrF++` and `COMET-22` across all 1,000 test pairs to verify repairs don’t drop source meaning. *(Step 3 — Q3)* What is the compute cost per branch on identical Kaggle 2× T4 hardware? Baseline A costs `N` calls; B and C cost `N + K` calls; and our proposed branch D costs `N + K` calls plus one short verification line. Finally, if our dev pilot shows baseline HR below 5%, we add a weaker model or noisy subset before locking test.
 
-### Slide 19. What the three papers establish—and leave open (3 steps)
-**On screen** · Reveal each track summary: Detection → Decoding → Training.
-
-**Say** · To conclude, here is what the three papers establish and leave open: *(Step 1)* **Detection** (Benkirane, 2024) shows embeddings and large LLMs can flag HRL errors without references, but cannot localize spans or repair outputs. *(Step 2)* **Decoding** (Sennrich, 2024) cuts loops and severe defects without training, but runs on every input and slightly hurts clean HRLs. *(Step 3)* **Training** (Tang, 2025) achieves a 96% HR drop with zero test-time latency, but shifts heavy mining and GPU cost offline. Overall, mitigating hallucinations trades off detection coverage, inference latency, and offline training cost — and we can discuss future `Zh → Vi` project extensions during Q&A.
-
-### Slide 20. References
+### Slide 19. References
 **On screen** · Leave the two-column references visible during Q&A.
 
 **Say** · Here are the full references for the papers, models, datasets, and metrics behind our seminar. Thank you — we are happy to take your questions.

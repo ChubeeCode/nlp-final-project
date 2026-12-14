@@ -1,6 +1,6 @@
 # Giảm ảo giác trong dịch máy bằng mô hình ngôn ngữ lớn
 
-**Kịch bản thuyết trình tiếng Việt (Flow 2)** · 20 slide · ~15 phút · 4 người nói
+**Kịch bản thuyết trình tiếng Việt (Flow 2)** · 19 slide · ~15 phút · 4 người nói
 
 - **Thành viên:** Nguyễn Chánh Chương · Phạm Hữu Nam · Huỳnh Chí Tôn · Bùi Nguyễn Đức Trọng
 - **Môn học:** CS418 Xử lý ngôn ngữ tự nhiên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM
@@ -98,7 +98,7 @@
 
 ---
 
-## Người 4 · Đề xuất đồ án, Kết luận & Tài liệu tham khảo (Slides 16–20 · ~3 phút)
+## Người 4 · Đề xuất đồ án & Tài liệu tham khảo (Slides 16–19 · ~3 phút)
 *Gợi ý: Bùi Nguyễn Đức Trọng*
 
 ### Slide 16. Thích nghi cho cặp Trung → Việt ở bước suy luận (bấm hiệu ứng 3 bước)
@@ -116,12 +116,7 @@
 
 **Lời nói** · Để chứng minh nhánh nào thật sự thắng, nhóm đánh giá theo ba câu hỏi từ trên xuống dưới. *(Bước 1 — Q1)* Nhánh nào giảm ảo giác tốt nhất mà không đẻ thêm lỗi mới, sót chữ Hán hay lỗi fallback? Ta chấm mù hoàn toàn bằng LLM giám khảo đủ mạnh (> 8B, khác họ Qwen, xuất kèm đoạn lỗi + lý do), so lần lượt `A → B → C → D` trên cùng các câu bị gắn cờ. *(Bước 2 — Q2)* Giảm ảo giác có làm tụt chất lượng dịch không? Ta đo `chrF++` và `COMET-22` trên đủ 1.000 câu test để đảm bảo nhánh sửa không cắt bớt nghĩa nguồn. *(Bước 3 — Q3)* Chi phí tính toán từng nhánh ra sao? Trên cùng cấu hình Kaggle 2× T4, nhánh A tốn `N` lượt; B và C tốn `N + K` lượt cho đúng `K` câu bị gắn cờ; còn nhánh đề xuất D cũng chỉ tốn `N + K` lượt cộng thêm 1 dòng soi lỗi ngắn. Cuối cùng, nếu pilot trên dev có tỷ lệ ảo giác dưới 5%, nhóm sẽ bổ sung mô hình yếu hơn hoặc tập câu nhiễu trước khi khóa test.
 
-### Slide 19. Kết luận: Những điều cốt lõi rút ra từ 3 nghiên cứu (bấm hiệu ứng 3 bước)
-**Trên màn hình** · Bấm `→` mở từng dòng tổng kết qua 3 trục: Detection → Decoding → Training.
-
-**Lời nói** · Tổng kết lại những gì ba nghiên cứu đã chứng minh và để ngỏ: *(Bước 1)* Về **Detection** (Benkirane, 2024), embedding và LLM lớn giúp gắn cờ lỗi ở nhóm giàu tài nguyên mà không cần bản tham chiếu, nhưng chưa định vị hay sửa được câu lỗi. *(Bước 2)* Về **Decoding** (Sennrich, 2024), giải mã tương phản giảm mạnh lỗi lặp mà không cần train, nhưng áp dụng đồng loạt gây tốn độ trễ và tụt nhẹ điểm câu sạch. *(Bước 3)* Về **Training** (Tang, 2025), Scaled CPO giảm 96% ảo giác với độ trễ test bằng 0, nhưng đẩy toàn bộ chi phí lọc và GPU về khâu ngoại tuyến. Như vậy, giảm ảo giác luôn là bài toán đánh đổi giữa độ phủ phát hiện, độ trễ suy luận và chi phí huấn luyện. Các hướng nâng cấp chi tiết cho đồ án nhóm xin trao đổi thêm ở phần Q&A.
-
-### Slide 20. Tài liệu tham khảo
+### Slide 19. Tài liệu tham khảo
 **Trên màn hình** · Giữ nguyên trang tài liệu tham khảo khi trả lời Q&A.
 
 **Lời nói** · Đây là danh sách đầy đủ các bài báo, mô hình, bộ dữ liệu và độ đo nhóm sử dụng. Cảm ơn thầy và các bạn đã lắng nghe, nhóm mình rất mong nhận được câu hỏi và góp ý ạ.
