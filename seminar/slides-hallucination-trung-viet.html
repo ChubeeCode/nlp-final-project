@@ -92,6 +92,34 @@ table.acad tr.hl td { background: #fffbeb; font-weight: 600; }
 table.acad tr.blue-hl td { background: var(--blue-soft); font-weight: 600; }
 .num-col { text-align: right !important; font-variant-numeric: tabular-nums; }
 
+/* Slide 12: repair results beside the candidate-selection flow. */
+#slide-12 .repair-layout { display: grid; grid-template-columns: 1.05fr 1fr; gap: 3cqw; align-items: start; }
+#slide-12 .repair-heading { font-size: 1.55cqw; font-weight: 600; margin-bottom: 1cqw; }
+#slide-12 table.acad { font-size: 1.55cqw; }
+#slide-12 table.acad th, #slide-12 table.acad td { padding: 1.05cqw .95cqw; vertical-align: middle; }
+#slide-12 .strategy-detail { display: block; margin-top: .3cqw; font-size: 1.25cqw; color: var(--muted); font-weight: 400; }
+
+/* Slide 13: align each objective term with its intention. */
+#slide-13 .objective { display: grid; justify-items: center; gap: 1.25cqw; }
+#slide-13 .objective-equation { display: flex; align-items: start; justify-content: center; gap: .75cqw; width: 100%; }
+#slide-13 .objective-math { font-family: "Times New Roman", Georgia, serif; font-size: 2.25cqw; line-height: 1.3; }
+#slide-13 .objective-prefix, #slide-13 .objective-operator { padding-top: 1.35cqw; white-space: nowrap; }
+#slide-13 .objective-term { display: grid; justify-items: center; gap: .55cqw; min-width: 0; }
+#slide-13 .objective-term .term-formula { display: flex; align-items: center; justify-content: center; gap: .3em; min-height: 5.1cqw; padding: .25cqw 1.2cqw .65cqw; border-bottom: 2px solid var(--blue); }
+#slide-13 .objective-term--score .term-formula { border-color: var(--amber); }
+#slide-13 .objective-term--nll .term-formula { border-color: var(--green); }
+#slide-13 .term-intent { font-size: 1.4cqw; text-align: center; line-height: 1.3; max-width: 25cqw; }
+#slide-13 .term-intent strong { display: block; margin-bottom: .25cqw; color: var(--blue); font-weight: 600; }
+#slide-13 .objective-term--score .term-intent strong { color: var(--amber); }
+#slide-13 .objective-term--nll .term-intent strong { color: var(--green); }
+#slide-13 .objective-legend { font-size: 1.2cqw; color: var(--muted); text-align: center; }
+#slide-13 .objective-eq8 { padding-top: .8cqw; }
+#slide-13 .objective-eq8 .objective-prefix, #slide-13 .objective-eq8 .objective-operator { padding-top: .55cqw; }
+#slide-13 .objective-eq8 .objective-term { width: 27cqw; }
+#slide-13 .objective-eq8 .term-formula { min-height: 3.8cqw; width: 100%; }
+#slide-13 .eq-number { font-family: var(--sans); font-size: 1.2cqw; color: var(--muted); padding-top: 1.15cqw; white-space: nowrap; }
+#slide-13 .mix-note { font-size: 1.45cqw; padding: .9cqw 1.3cqw; background: var(--blue-soft); border-left: .3cqw solid var(--blue); }
+
 .bad { background: var(--red-soft); color: var(--red); padding: .05em .25em; border-radius: 2px; font-weight: 600; }
 .good { background: var(--green-soft); color: var(--green); padding: .05em .25em; border-radius: 2px; font-weight: 600; }
 .box { padding: 1.15cqw 1.35cqw; background: var(--blue-soft); border-left: .35cqw solid var(--blue); }
@@ -575,22 +603,53 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
       <div class="slide-head"><span class="kicker">3. Training-time · Tang et al. (NAACL 2025)</span><span class="section-tag">Post-hoc repair step</span></div>
       <div class="slide-main">
         <h2>How Tang et al. generate clean candidates (Step 3)</h2>
-        <div class="cols-2">
-          <table class="acad">
-            <thead><tr><th>Strategy on <span class="math">D<sub>h</sub><sup>dev</sup></span> (Tables 3 &amp; 14)</th><th class="num-col">Avg MR (%)</th></tr></thead>
+        <div class="repair-layout">
+          <div>
+          <h3 class="repair-heading">Repair results on faulty dev translations</h3>
+          <table class="acad" aria-label="Average hallucination mitigation rates on the faulty development set">
+            <thead><tr><th>Strategy</th><th class="num-col">Avg MR (%)</th></tr></thead>
             <tbody>
-              <tr><td>MCBeam (beam 5) + LaBSE re-rank</td><td class="num-col">67.3%</td></tr>
-              <tr><td>NLLB-3.3B fallback (beam 40)</td><td class="num-col">96.5%</td></tr>
-              <tr><td>Epsilon (ε=0.02) + MBR (COMET)</td><td class="num-col">99.2%</td></tr>
-              <tr class="blue-hl"><td>Epsilon (ε=0.02, n=40) + LaBSE re-rank</td><td class="num-col">99.6%</td></tr>
+              <tr><td>MCBeam + LaBSE<span class="strategy-detail">Beam 5, re-ranking</span></td><td class="num-col">67.3%</td></tr>
+              <tr><td>NLLB-3.3B fallback<span class="strategy-detail">Beam 40</span></td><td class="num-col">96.5%</td></tr>
+              <tr><td>Epsilon + MBR (COMET)<span class="strategy-detail">ε = 0.02</span></td><td class="num-col">99.2%</td></tr>
+              <tr class="blue-hl"><td>Epsilon + LaBSE re-ranking<span class="strategy-detail">ε = 0.02, 40 candidates</span></td><td class="num-col">99.6%</td></tr>
             </tbody>
           </table>
-          <div class="clean-rows" data-step="1">
-            <div><span class="label">Epsilon (ε=0.02)</span><span>At each token step, prunes tail tokens with prob &lt; 0.02 and samples 40 candidates — giving clean translations room to appear.</span></div>
-            <div><span class="label">Role of LaBSE</span><span><code>LaBSE</code> re-ranks candidates against the source <strong>after</strong> generation to pick the best repair <span class="math">y<sub>p</sub></span> (distinct from using LaBSE as an input gate).</span></div>
           </div>
+          <figure data-step="1">
+            <h3 class="repair-heading">Generate candidates, then select a repair</h3>
+            <svg class="diagram" viewBox="0 0 440 322" role="img" aria-labelledby="repair-flow-title repair-flow-desc">
+              <title id="repair-flow-title">Epsilon sampling followed by LaBSE re-ranking</title>
+              <desc id="repair-flow-desc">A source sentence enters epsilon sampling. At each token step, tokens below probability 0.02 are removed before sampling. Generate 40 complete candidate translations. LaBSE compares each candidate with the same source sentence, then selects the highest-scoring candidate as the repaired translation.</desc>
+              <defs><marker id="repair-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#0b46c4" stroke-width="1.3"/></marker></defs>
+              <g fill="none" stroke="#0b46c4" stroke-width="1.7" marker-end="url(#repair-arrow)">
+                <path d="M150 35 H180"/>
+                <path d="M300 111 V135"/>
+                <path d="M300 187 V211"/>
+                <path d="M300 268 V290"/>
+                <path d="M75 60 V240 H180"/>
+              </g>
+              <rect x="0" y="10" width="150" height="50" rx="4" fill="#f3f4f6" stroke="#9ca3af"/>
+              <text x="75" y="41" text-anchor="middle" font-size="18" font-weight="600">Source sentence x</text>
+              <rect x="180" y="0" width="260" height="111" rx="4" fill="#eef3fc" stroke="#0b46c4"/>
+              <text x="310" y="29" text-anchor="middle" font-size="19" class="t-blue">Epsilon sampling</text>
+              <text x="310" y="56" text-anchor="middle" font-size="17">At each token step:</text>
+              <text x="310" y="79" text-anchor="middle" font-size="17">drop p &lt; 0.02, then sample</text>
+              <text x="310" y="100" text-anchor="middle" font-size="15" class="t-muted">Repeat to generate 40 translations</text>
+              <rect x="188" y="135" width="252" height="44" rx="3" fill="#f3f4f6" stroke="#d1d5db"/>
+              <rect x="184" y="139" width="252" height="44" rx="3" fill="#f3f4f6" stroke="#d1d5db"/>
+              <rect x="180" y="143" width="252" height="44" rx="3" fill="#ffffff" stroke="#9ca3af"/>
+              <text x="306" y="171" text-anchor="middle" font-size="18" font-weight="600">40 candidate translations</text>
+              <text x="85" y="197" font-size="15" class="t-muted">Same source</text>
+              <rect x="180" y="211" width="260" height="57" rx="4" fill="#eef3fc" stroke="#0b46c4"/>
+              <text x="310" y="235" text-anchor="middle" font-size="19" class="t-blue">LaBSE re-ranking</text>
+              <text x="310" y="257" text-anchor="middle" font-size="16">Source–candidate similarity</text>
+              <text x="170" y="310" text-anchor="end" font-size="15" class="t-muted">Pick highest score</text>
+              <rect x="180" y="290" width="260" height="32" rx="4" fill="#d1fae5" stroke="#047857"/>
+              <text x="310" y="312" text-anchor="middle" font-size="18" class="t-green">Repaired translation y<tspan baseline-shift="sub" font-size="12">p</tspan></text>
+            </svg>
+          </figure>
         </div>
-        <p class="takeaway">Epsilon sampling + LaBSE re-ranking repairs 99.6% of flagged drafts offline, outperforming COMET and chrF utilities.</p>
       </div>
       <footer class="slide-foot"><span>Tang et al. (2025), §2.2, §5.1, Table 3, App. C (Tables 14–15).</span><span>12</span></footer>
     </section>
@@ -600,25 +659,41 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
       <div class="slide-head"><span class="kicker">3. Training-time · Tang et al. (NAACL 2025)</span><span class="section-tag">Optimization objective</span></div>
       <div class="slide-main">
         <h2>Scaled CPO and mixing general quality data</h2>
-        <div class="eq" style="flex-direction:column; gap:.3em; padding:.65cqw 1.1cqw;">
-          <div style="display:flex; align-items:center; justify-content:center; gap:.28em; flex-wrap:wrap;">
-            <span><i>L</i><span class="pr">′</span><sub><i>P</i></sub> = −𝔼 [ <span class="rm">log</span> <i>σ</i> ( <i>β</i> <span class="rm">log</span></span>
-            <span class="frac"><span class="num"><i>π</i><sub><i>θ</i></sub>(<i>y</i><sub><i>p</i></sub><span class="bar">|</span><i>x</i>)</span><span class="den"><i>π</i><sub><i>θ</i></sub>(<i>y</i><sub><i>d</i></sub><span class="bar">|</span><i>x</i>)</span></span>
-            <span>+ <i>β</i> <span class="rm">log</span></span>
-            <span class="frac"><span class="num"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>p</i></sub>)</span><span class="den"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>d</i></sub>)</span></span>
-            <span>) ] <span class="rm" style="color:var(--muted); font-size:.82em;">(Eq. 7)</span></span>
-            <span style="margin-left:1em;"><i>L</i><span class="pr">′</span><sub><span class="rm">CPO</span></sub> = <i>L</i><span class="pr">′</span><sub><i>P</i></sub> + <i>L</i><sub><span class="rm">NLL</span></sub> <span class="rm" style="color:var(--muted); font-size:.82em;">(Eq. 8)</span></span>
+        <div class="objective">
+          <div class="objective-equation" aria-label="Equation 7: scaled preference loss">
+            <span class="objective-math objective-prefix"><i>L</i>′<sub><i>P</i></sub> = −𝔼 [ log <i>σ</i> (</span>
+            <div class="objective-term">
+              <div class="objective-math term-formula"><i>β</i> log
+                <span class="eq" style="display:contents"><span class="frac"><span class="num"><i>π</i><sub><i>θ</i></sub>(<i>y</i><sub><i>p</i></sub> | <i>x</i>)</span><span class="den"><i>π</i><sub><i>θ</i></sub>(<i>y</i><sub><i>d</i></sub> | <i>x</i>)</span></span></span>
+              </div>
+              <div class="term-intent"><strong>Log policy ratio</strong>Learn to prefer the repaired<br>translation over the faulty one</div>
+            </div>
+            <span class="objective-math objective-operator">+</span>
+            <div class="objective-term objective-term--score">
+              <div class="objective-math term-formula"><i>β</i> log
+                <span class="eq" style="display:contents"><span class="frac"><span class="num"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>p</i></sub>)</span><span class="den"><i>φ</i>(<i>x</i>, <i>y</i><sub><i>d</i></sub>)</span></span></span>
+              </div>
+              <div class="term-intent"><strong>Log score ratio</strong>Use fixed external scores to<br>adjust each pair’s training signal</div>
+            </div>
+            <span class="objective-math objective-operator">) ]</span>
+            <span class="eq-number">(Eq. 7)</span>
           </div>
-          <div style="font-family:var(--sans); font-size:.76em; color:var(--muted); font-style:normal;">
-            <span class="math">π<sub>θ</sub></span>: policy LLM · <span class="math">y<sub>p</sub>, y<sub>d</sub></span>: clean vs. faulty translation · <span class="math">φ</span>: quality score (HS or COMET) · <span class="math">β</span>: scaling weight
+          <p class="objective-legend"><span class="math">x</span>: source &nbsp; <span class="math">y<sub>p</sub> / y<sub>d</sub></span>: repaired / faulty &nbsp; <span class="math">π<sub>θ</sub></span>: model probability &nbsp; <span class="math">φ</span>: HS or COMET &nbsp; <span class="math">β</span>: scale</p>
+          <div class="objective-equation objective-eq8" aria-label="Equation 8: preference loss plus negative log likelihood">
+            <span class="objective-math objective-prefix"><i>L</i>′<sub>CPO</sub> =</span>
+            <div class="objective-term">
+              <div class="objective-math term-formula"><span><i>L</i>′<sub><i>P</i></sub></span></div>
+              <div class="term-intent"><strong>Learn the preference</strong>Increase the repaired-to-faulty<br>probability ratio</div>
+            </div>
+            <span class="objective-math objective-operator">+</span>
+            <div class="objective-term objective-term--nll">
+              <div class="objective-math term-formula"><span><i>L</i><sub>NLL</sub></span></div>
+              <div class="term-intent"><strong>Learn to generate the repair</strong>Directly increase the probability<br>of the selected repair <span class="math">y<sub>p</sub></span></div>
+            </div>
+            <span class="eq-number">(Eq. 8)</span>
           </div>
         </div>
-        <div class="clean-rows">
-          <div data-step="1"><span class="label">Scaling in <span class="math">L′<sub>P</sub></span></span><span>Quality gap <span class="math">β log[φ(x,y<sub>p</sub>)/φ(x,y<sub>d</sub>)]</span> sits <strong>inside the sigmoid</strong> of Eq. 7, weighting each pair by how severe the hallucination gap is.</span></div>
-          <div data-step="2"><span class="label">NLL term <span class="math">L<sub>NLL</sub></span></span><span>Added in Eq. 8 to anchor fluency on <span class="math">y<sub>p</sub></span>; using <span class="math">L′<sub>P</sub></span> alone collapses to 3.556% HR (Table 6).</span></div>
-          <div data-step="3"><span class="label">Why mix <span class="math">D<sub>alma</sub></span>?</span><span>Training only on hallucination triplets (<span class="math">M<sub>p</sub></span>) drops WMT’23 COMET by <strong>−1.0</strong> (81.8 → 80.8); mixing <span class="math">D<sub>alma</sub></span> (<span class="math">M<sub>p+a</sub></span>) recovers COMET to <strong>81.6</strong>.</span></div>
-        </div>
-        <p class="takeaway">Combining quality-scaled preference loss with general translation pairs cuts hallucinations without sacrificing fluency.</p>
+        <p class="mix-note" data-step="1"><strong>Why mix <span class="math">D<sub>alma</sub></span>?</strong> Training only on hallucination triplets drops WMT’23 COMET from <strong>81.8 to 80.8</strong>. Mixing general ALMA preference data recovers it to <strong>81.6</strong>.</p>
       </div>
       <footer class="slide-foot"><span>Tang et al. (2025), §3 (Eq. 4–8), §4.4–4.5, §6.2 (Table 6), App. E (Table 19).</span><span>13</span></footer>
     </section>
