@@ -140,6 +140,125 @@ svg.diagram .t-muted { fill: var(--muted); }
 svg.diagram .t-red { fill: var(--red); font-weight: 700; }
 svg.diagram .t-green { fill: var(--green); font-weight: 700; }
 svg.diagram .t-han { font-family: var(--han); }
+svg.diagram .t-white { fill: #ffffff; font-weight: 700; }
+svg.diagram .t-amber { fill: var(--amber); font-weight: 700; }
+svg.diagram .t-faint { fill: var(--faint); }
+svg.diagram .t-mono { font-family: var(--mono); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Slide 16 Hero Blueprint */
+#slide-16 { gap: 1.4cqw; padding: 2.5cqw 4.1cqw 1.9cqw; }
+#slide-16 .slide-main { grid-template-rows: auto 1fr; align-items: center; align-content: normal; gap: 1.6cqw; }
+.hero-hyp {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 1.5cqw;
+  padding: 1.3cqw 1.7cqw;
+  background: linear-gradient(90deg, #eef3fc 0%, #f7faff 100%);
+  border: 1.5px solid #bfd3f8;
+  border-left: .5cqw solid var(--blue);
+  border-radius: .45cqw;
+}
+.hero-hyp code { background: #e5edfb; color: #083394; font-weight: 600; }
+.hyp-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .42cqw .85cqw;
+  background: var(--blue);
+  color: #ffffff;
+  font-size: 1.12cqw;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  border-radius: .3cqw;
+  white-space: nowrap;
+}
+.hyp-text { font-size: 1.8cqw; line-height: 1.35; color: var(--ink); font-weight: 500; letter-spacing: -.01em; }
+.hyp-text strong { color: var(--blue); font-weight: 700; }
+.hyp-em { background: #dbeafe; color: #083394; padding: .04em .28em; border-radius: 3px; font-weight: 700; }
+
+/* Slide 17 Dataset Splits & Concrete Sample Schema */
+#slide-17 { gap: 1.25cqw; padding: 2.45cqw 4.2cqw 1.8cqw; }
+#slide-17 .slide-main { gap: 1.15cqw; }
+#slide-17 table.acad { font-size: .83em; }
+#slide-17 table.acad th, #slide-17 table.acad td { padding: .48cqw .78cqw; }
+.data-schema { display: grid; grid-template-columns: .92fr 1.08fr; gap: 1.4cqw; align-items: stretch; }
+.schema-card {
+  display: grid;
+  align-content: start;
+  gap: .45cqw;
+  padding: .9cqw 1.15cqw;
+  border-radius: .42cqw;
+  border: 1.2px solid var(--line);
+  border-top: .32cqw solid #374151;
+  background: #ffffff;
+}
+.schema-card--ours { border-top-color: var(--blue); background: #f6f9fe; border-color: #bfd3f8; }
+.schema-head { display: flex; justify-content: space-between; align-items: center; gap: .6cqw; }
+.schema-title { font-size: 1.24cqw; font-weight: 800; color: var(--ink); }
+.schema-card--ours .schema-title { color: var(--blue); }
+.schema-tag {
+  font-size: 1.02cqw;
+  font-weight: 700;
+  padding: .14cqw .5cqw;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.schema-card--ours .schema-tag { background: #dbeafe; color: #083394; }
+.kv-list { display: grid; gap: .3cqw; font-size: 1.16cqw; line-height: 1.32; }
+.kv-row { display: grid; grid-template-columns: 6.4cqw 1fr; gap: .55cqw; align-items: baseline; }
+.kv-k { font-family: var(--mono); font-size: .92em; font-weight: 700; color: var(--muted); }
+.schema-card--ours .kv-k { color: var(--blue); }
+.kv-v { color: var(--ink); }
+.kv-v .zh { font-family: var(--han); font-weight: 600; }
+
+/* Slide 18 Vertical Q1 -> Q2 -> Q3 Stack */
+#slide-18 { gap: 1.4cqw; padding: 2.6cqw 4.3cqw 1.9cqw; }
+#slide-18 .slide-main { gap: 1.35cqw; }
+.eval-stack { display: grid; gap: 1.15cqw; }
+.eval-row {
+  display: grid;
+  grid-template-columns: .44fr .56fr;
+  align-items: center;
+  gap: 1.8cqw;
+  padding: 1.05cqw 1.35cqw;
+  border-radius: .42cqw;
+  border: 1.2px solid var(--line);
+  border-left-width: .45cqw;
+  background: #ffffff;
+}
+.eval-row--blue { border-left-color: var(--blue); background: #f6f9fe; }
+.eval-row--green { border-left-color: var(--green); background: #f2fdf8; }
+.eval-row--amber { border-left-color: var(--amber); background: #fffdf2; }
+.eval-left, .eval-right { display: grid; gap: .32cqw; }
+.eval-q { font-size: 1.42cqw; font-weight: 800; letter-spacing: -.01em; }
+.eval-row--blue .eval-q { color: var(--blue); }
+.eval-row--green .eval-q { color: var(--green); }
+.eval-row--amber .eval-q { color: var(--amber); }
+.eval-metrics { font-size: 1.28cqw; font-weight: 700; color: var(--ink); line-height: 1.3; }
+.eval-detail { font-size: 1.24cqw; color: var(--muted); line-height: 1.34; }
+.eval-detail strong { color: var(--ink); }
+.cost-chips { display: flex; flex-wrap: wrap; gap: .45cqw .55cqw; margin-top: .15cqw; }
+.cost-chip {
+  font-size: 1.14cqw;
+  padding: .18cqw .55cqw;
+  border-radius: .28cqw;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  color: var(--ink);
+  font-weight: 600;
+}
+.cost-chip--ours {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+  color: var(--blue);
+  font-weight: 700;
+}
 
 .refs-2col { display: grid; grid-template-columns: 1fr 1fr; gap: .85cqw 3cqw; list-style: none; padding: 0; }
 .refs-2col li { font-size: .82em; line-height: 1.3; }
@@ -716,53 +835,265 @@ dialog { width: min(600px, calc(100% - 32px)); max-height: 80dvh; border: 1px so
       <footer class="slide-foot"><span>Distinguishing published author results from our group’s inference-time hypothesis.</span><span>15</span></footer>
     </section>
 
-    <!-- SLIDE 16: PROPOSAL 1 — RESEARCH QUESTION -->
+    <!-- SLIDE 16: PROPOSAL 1 — EXPERIMENTAL BLUEPRINT & HYPOTHESIS -->
     <section class="slide" id="slide-16">
-      <div class="slide-head"><span class="kicker">Project proposal · 1. Research question</span><span class="section-tag">From paper lessons to hypothesis</span></div>
+      <div class="slide-head"><span class="kicker">Project proposal · 1. Experimental blueprint</span><span class="section-tag">Chinese → Vietnamese · Inference-time</span></div>
       <div class="slide-main">
-        <h2>Adapting lessons to Chinese → Vietnamese at inference</h2>
-        <div class="clean-rows">
-          <div><span class="label">From papers</span><span><strong>Benkirane:</strong> embeddings are cheap signals on Chinese, but don’t fix errors. <strong>Sennrich:</strong> avoid editing clean outputs. <strong>Tang:</strong> <code>LaBSE</code> aligns meaning well, but CPO is too expensive.</span></div>
-          <div class="blue-hl"><span class="label">Our hypothesis</span><span>If we flag only suspicious <code>Zh → Vi</code> drafts (embedding mismatch or untranslated Han chars) and ask the LLM to <strong>verify the draft against the source before rewriting</strong>, can one repair call reduce hallucinations better than blind retranslation?</span></div>
-          <div><span class="label">Unverified yet</span><span>Whether <code>LaBSE</code> works well as an input gate (not just re-ranker) and whether a small LLM (3B) can self-verify reliably on <code>Zh → Vi</code> remain to be tested.</span></div>
+        <h2 class="sr-only">Adapting lessons to Chinese → Vietnamese at inference</h2>
+        <div class="hero-hyp">
+          <span class="hyp-badge">Hypothesis</span>
+          <p class="hyp-text">
+            On <code>Zh → Vi</code>, selectively flagging suspicious drafts and prompting the LLM to
+            <strong>verify against the source before rewriting</strong> reduces hallucinations better than
+            blind retranslation in <span class="hyp-em">1 repair call</span> — without degrading clean translations.
+          </p>
         </div>
-        <p class="takeaway">Our proposal is a focused, testable inference-time hypothesis — not a claim of proven gains.</p>
+
+        <svg class="diagram" viewBox="0 0 960 286" role="img" aria-label="High-level Zh-to-Vi experimental pipeline from data through selective gate and A/B/C/D repair to blind evaluation">
+          <defs>
+            <marker id="arr16-blue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#0b46c4"/>
+            </marker>
+            <marker id="arr16-green" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#047857"/>
+            </marker>
+            <marker id="arr16-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#374151"/>
+            </marker>
+            <filter id="card-shadow-16" x="-6%" y="-6%" width="112%" height="116%">
+              <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.07"/>
+            </filter>
+          </defs>
+
+          <!-- STEP 1: DATA -> DRAFT -> SELECTIVE GATE -->
+          <g data-step="1">
+            <!-- 1. DATA -->
+            <rect x="4" y="62" width="132" height="162" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow-16)"/>
+            <rect x="4" y="62" width="132" height="30" rx="8" fill="#1e293b"/>
+            <rect x="4" y="84" width="132" height="8" fill="#1e293b"/>
+            <text x="70" y="82" text-anchor="middle" font-size="12" class="t-white" letter-spacing="0.5">1. DATA</text>
+
+            <text x="70" y="130" text-anchor="middle" font-size="15.5" font-weight="700">VLSP 2022</text>
+            <text x="70" y="154" text-anchor="middle" font-size="13" class="t-blue">Zh → Vi</text>
+            <text x="70" y="184" text-anchor="middle" font-size="12" class="t-muted">Dev &amp; Test splits</text>
+
+            <!-- Arrow 1 -> 2 -->
+            <line x1="136" y1="143" x2="158" y2="143" stroke="#374151" stroke-width="2" marker-end="url(#arr16-ink)"/>
+
+            <!-- 2. DRAFT -->
+            <rect x="162" y="62" width="138" height="162" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow-16)"/>
+            <rect x="162" y="62" width="138" height="30" rx="8" fill="#1e293b"/>
+            <rect x="162" y="84" width="138" height="8" fill="#1e293b"/>
+            <text x="231" y="82" text-anchor="middle" font-size="12" class="t-white" letter-spacing="0.5">2. DRAFT</text>
+
+            <text x="231" y="128" text-anchor="middle" font-size="15" font-weight="700">Qwen2.5-3B</text>
+            <text x="231" y="150" text-anchor="middle" font-size="12.5" class="t-muted">1-pass translation</text>
+            <rect x="183" y="172" width="96" height="30" rx="15" fill="#eef3fc" stroke="#0b46c4" stroke-width="1.4"/>
+            <text x="231" y="192" text-anchor="middle" font-size="13" class="t-blue">Draft y₀</text>
+
+            <!-- Arrow 2 -> 3 -->
+            <line x1="300" y1="143" x2="322" y2="143" stroke="#374151" stroke-width="2" marker-end="url(#arr16-ink)"/>
+
+            <!-- 3. SELECTIVE GATE -->
+            <rect x="326" y="46" width="158" height="194" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" filter="url(#card-shadow-16)"/>
+            <rect x="326" y="46" width="158" height="30" rx="8" fill="#b45309"/>
+            <rect x="326" y="68" width="158" height="8" fill="#b45309"/>
+            <text x="405" y="66" text-anchor="middle" font-size="11.8" class="t-white" letter-spacing="0.4">3. SELECTIVE GATE</text>
+
+            <rect x="340" y="92" width="130" height="46" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1.2"/>
+            <text x="405" y="113" text-anchor="middle" font-size="13" font-weight="700">Han Leakage</text>
+            <text x="405" y="130" text-anchor="middle" font-size="11" class="t-muted">Untranslated chars</text>
+
+            <rect x="387" y="145" width="36" height="19" rx="9.5" fill="#fef3c7" stroke="#f59e0b"/>
+            <text x="405" y="158.5" text-anchor="middle" font-size="11" class="t-amber">OR</text>
+
+            <rect x="340" y="171" width="130" height="52" rx="6" fill="#ffffff" stroke="#f59e0b" stroke-width="1.2"/>
+            <text x="405" y="194" text-anchor="middle" font-size="13" font-weight="700">LaBSE Drift</text>
+            <text x="405" y="213" text-anchor="middle" font-size="11.5" class="t-muted">cos(x, y₀) &lt; τ</text>
+          </g>
+
+          <!-- STEP 2: CLEAN PATH + 4-WAY REPAIR (A/B/C/D) -->
+          <g data-step="2">
+            <!-- Upper Branch: Clean -->
+            <path d="M 484 102 L 505 102 L 505 34 L 544 34" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#arr16-green)"/>
+            <rect x="492" y="13" width="46" height="18" rx="9" fill="#ecfdf5" stroke="#047857" stroke-width="1"/>
+            <text x="515" y="25.5" text-anchor="middle" font-size="10.2" class="t-green">Clean</text>
+
+            <!-- Clean Box -->
+            <rect x="548" y="6" width="204" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.6" filter="url(#card-shadow-16)"/>
+            <text x="650" y="30" text-anchor="middle" font-size="14" class="t-green">Keep y₀ untouched</text>
+            <text x="650" y="49" text-anchor="middle" font-size="11.5" class="t-muted">0 extra calls</text>
+
+            <!-- Lower Branch: Flagged -->
+            <path d="M 484 180 L 544 180" fill="none" stroke="#0b46c4" stroke-width="2.2" marker-end="url(#arr16-blue)"/>
+            <rect x="490" y="158" width="50" height="18" rx="9" fill="#eef3fc" stroke="#0b46c4" stroke-width="1"/>
+            <text x="515" y="170.5" text-anchor="middle" font-size="10.2" class="t-blue">Flagged</text>
+
+            <!-- 4. 1-CALL REPAIR -->
+            <rect x="548" y="74" width="204" height="206" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4" filter="url(#card-shadow-16)"/>
+            <rect x="548" y="74" width="204" height="28" rx="8" fill="#0b46c4"/>
+            <rect x="548" y="94" width="204" height="8" fill="#0b46c4"/>
+            <text x="650" y="93" text-anchor="middle" font-size="11.5" class="t-white" letter-spacing="0.4">4. 1-CALL REPAIR</text>
+
+            <!-- Branch A -->
+            <rect x="558" y="110" width="184" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="568" y="130" font-size="12" font-weight="700">A · Baseline</text>
+            <text x="733" y="130" text-anchor="end" font-size="11" class="t-muted">Keep y₀</text>
+
+            <!-- Branch B -->
+            <rect x="558" y="148" width="184" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="568" y="168" font-size="12" font-weight="700">B · Retranslate</text>
+            <text x="733" y="168" text-anchor="end" font-size="11" class="t-muted">Source only</text>
+
+            <!-- Branch C -->
+            <rect x="558" y="186" width="184" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="568" y="206" font-size="12" font-weight="700">C · Direct Edit</text>
+            <text x="733" y="206" text-anchor="end" font-size="11" class="t-muted">Source + y₀</text>
+
+            <!-- Branch D (PROPOSED HERO) -->
+            <rect x="558" y="224" width="184" height="46" rx="6" fill="#eef3fc" stroke="#0b46c4" stroke-width="2.2"/>
+            <rect x="558" y="224" width="6" height="46" rx="2" fill="#0b46c4"/>
+            <text x="572" y="244" font-size="12.5" class="t-blue">★ D · Source-Guided</text>
+            <text x="572" y="261" font-size="11" font-weight="600">Verify source → rewrite</text>
+          </g>
+
+          <!-- STEP 3: EVALUATION -->
+          <g data-step="3">
+            <path d="M 752 34 L 767 34 L 767 146" fill="none" stroke="#047857" stroke-width="1.8"/>
+            <path d="M 752 180 L 767 180 L 767 146" fill="none" stroke="#0b46c4" stroke-width="2"/>
+            <line x1="767" y1="146" x2="780" y2="146" stroke="#111827" stroke-width="2" marker-end="url(#arr16-ink)"/>
+
+            <rect x="784" y="26" width="172" height="240" rx="8" fill="#ffffff" stroke="#111827" stroke-width="1.6" filter="url(#card-shadow-16)"/>
+            <rect x="784" y="26" width="172" height="30" rx="8" fill="#111827"/>
+            <rect x="784" y="48" width="172" height="8" fill="#111827"/>
+            <text x="870" y="46" text-anchor="middle" font-size="11.5" class="t-white" letter-spacing="0.4">5. EVALUATION</text>
+
+            <rect x="796" y="68" width="148" height="56" rx="6" fill="#eef3fc" stroke="#93c5fd" stroke-width="1.3"/>
+            <text x="870" y="92" text-anchor="middle" font-size="13" class="t-blue">Hallucination Rate</text>
+            <text x="870" y="112" text-anchor="middle" font-size="11.5" class="t-muted">Blind LLM Judge (&gt;8B)</text>
+
+            <rect x="796" y="134" width="148" height="56" rx="6" fill="#f9fafb" stroke="#cbd5e1" stroke-width="1.3"/>
+            <text x="870" y="158" text-anchor="middle" font-size="13" font-weight="700">Translation Quality</text>
+            <text x="870" y="178" text-anchor="middle" font-size="11.5" class="t-blue">chrF++ &amp; COMET-22</text>
+
+            <rect x="796" y="200" width="148" height="54" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.3"/>
+            <text x="870" y="223" text-anchor="middle" font-size="13" class="t-red">Side Effects</text>
+            <text x="870" y="242" text-anchor="middle" font-size="11.5" class="t-muted">New errors &amp; leakage</text>
+          </g>
+        </svg>
       </div>
-      <footer class="slide-foot"><span>All experimental details are hypotheses to be tested on Kaggle 2× T4.</span><span>16</span></footer>
+      <footer class="slide-foot"><span>All experimental details are testable hypotheses; dev pilot first (add weaker model / noisy subset if baseline HR &lt; 5%).</span><span>16</span></footer>
     </section>
 
-    <!-- SLIDE 17: PROPOSAL 2 — DATASET CHOICE (VLSP 2022) -->
+    <!-- SLIDE 17: PROPOSAL 2 — DATASET CHOICE & CONCRETE SCHEMA -->
     <section class="slide" id="slide-17">
-      <div class="slide-head"><span class="kicker">Project proposal · 2. Data</span><span class="section-tag">Why VLSP 2022?</span></div>
+      <div class="slide-head"><span class="kicker">Project proposal · 2. Data</span><span class="section-tag">VLSP 2022 splits &amp; sample schema</span></div>
       <div class="slide-main">
-        <h2>Why VLSP 2022 (ViBidirectionMT-Eval) fits our question</h2>
+        <h2>Dataset: VLSP 2022 (Zh → Vi) &amp; Evaluation Schema</h2>
         <table class="acad">
-          <thead><tr><th>Official split</th><th class="num-col">Train</th><th class="num-col">Dev</th><th class="num-col">Test</th><th>Why it fits our evaluation needs</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Official Split</th>
+              <th class="num-col">Pairs</th>
+              <th>Role in our experimental pipeline</th>
+            </tr>
+          </thead>
           <tbody>
-            <tr><td><code>Zh → Vi</code> pairs</td><td class="num-col">300,348</td><td class="num-col">1,000</td><td class="num-col">1,000</td><td>Clean modern Chinese sources + Vietnamese references; official dev/test prevents tuning leakage.</td></tr>
+            <tr>
+              <td><strong>VLSP 2022 · Train</strong></td>
+              <td class="num-col">300,348</td>
+              <td>Few-shot examples or optional <code>LoRA-SFT / CPO</code></td>
+            </tr>
+            <tr>
+              <td><strong>VLSP 2022 · Dev</strong></td>
+              <td class="num-col">1,000</td>
+              <td>Tune <code>LaBSE</code> threshold <code>τ</code>, lock prompts</td>
+            </tr>
+            <tr class="blue-hl">
+              <td><strong>VLSP 2022 · Test</strong></td>
+              <td class="num-col">1,000</td>
+              <td>Held-out evaluation across <strong>A / B / C / ★D</strong> (<code>HR</code>, <code>chrF++</code>, <code>COMET-22</code>)</td>
+            </tr>
           </tbody>
         </table>
-        <div class="box-amber">
-          <p><strong>What is missing &amp; backup:</strong> (1) VLSP provides bilingual pairs, <strong>not hallucination labels</strong> — we must generate model outputs and add labels on them; (2) Hugging Face access is gated — if unapproved by Day 2, we switch to open <strong>FLORES-200</strong> (<code>zho_Hans → vie_Latn</code>: 997 dev, 1,012 test).</p>
+
+        <div class="data-schema">
+          <div class="schema-card">
+            <div class="schema-head">
+              <span class="schema-title">Raw VLSP Input (1 sample)</span>
+              <span class="schema-tag">No hallu labels</span>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><span class="kv-k">id</span><span class="kv-v"><code>vlsp22_test_0042</code> (stable ID per split)</span></div>
+              <div class="kv-row"><span class="kv-k">source_zh</span><span class="kv-v"><span class="zh" lang="zh-Hans">会议推迟到周五。</span></span></div>
+              <div class="kv-row"><span class="kv-k">ref_vi</span><span class="kv-v">Cuộc họp được dời sang thứ Sáu. <span class="small">(MT metrics only)</span></span></div>
+            </div>
+          </div>
+
+          <div class="schema-card schema-card--ours">
+            <div class="schema-head">
+              <span class="schema-title">Evaluated Record (Built by us)</span>
+              <span class="schema-tag">Model output + LLM label</span>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><span class="kv-k">final_vi</span><span class="kv-v">Cuộc họp được hoãn đến thứ Sáu <span class="bad">vì mưa lớn</span>.</span></div>
+              <div class="kv-row"><span class="kv-k">gate</span><span class="kv-v"><code>han_leak=false</code> · <code>LaBSE=0.71 &lt; τ</code> → <strong>flagged</strong></span></div>
+              <div class="kv-row"><span class="kv-k">judge</span><span class="kv-v"><code>{"label":"hallucination","span":"vì mưa lớn","reason":"…"}</code></span></div>
+            </div>
+          </div>
         </div>
-        <p class="takeaway">VLSP 2022 provides Vietnamese domain relevance and reference translations to check whether repairs drop meaning.</p>
+
+        <p class="takeaway">VLSP 2022 supplies clean Zh → Vi pairs &amp; official splits; we generate model drafts and add blind LLM labels to build the eval set.</p>
       </div>
-      <footer class="slide-foot"><span>ViBidirectionMT-Eval (arXiv:2501.08621); backup FLORES-200 (NLLB Team, 2022).</span><span>17</span></footer>
+      <footer class="slide-foot"><span>ViBidirectionMT-Eval (arXiv:2501.08621). Illustrative example.</span><span>17</span></footer>
     </section>
 
-    <!-- SLIDE 18: PROPOSAL 3 — SCOPE & EVALUATION CRITERIA -->
+    <!-- SLIDE 18: PROPOSAL 3 — EVALUATION: HALLUCINATION, QUALITY & COST -->
     <section class="slide" id="slide-18">
-      <div class="slide-head"><span class="kicker">Project proposal · 3. Verification plan</span><span class="section-tag">Scope &amp; criteria</span></div>
+      <div class="slide-head"><span class="kicker">Project proposal · 3. Evaluation &amp; cost</span><span class="section-tag">3 core questions</span></div>
       <div class="slide-main">
-        <h2>What we will test and how we judge success</h2>
-        <div class="clean-rows">
-          <div><span class="label">Scope &amp; baselines</span><span>Sentence-level <code>Zh → Vi</code> via inference on <code>Qwen2.5-3B-Instruct</code>. Compare <strong>1-pass baseline</strong> vs. <strong>retranslation / direct edit</strong> vs. <strong>source-guided revision</strong> on identical flagged IDs.</span></div>
-          <div><span class="label">Success criteria</span><span>Lower hallucination rate (tracked alongside omissions, newly introduced errors, and Han-character leakage) <strong>without</strong> degrading <code>chrF++</code> or <code>COMET-22</code>.</span></div>
-          <div><span class="label">Auditability</span><span>Following HAT (Chatterjee et al., 2026) and Benkirane’s Llama3-8B exclusion, use a capable different-family LLM judge outputting span + reason, cross-checked by two bilingual readers.</span></div>
+        <h2>How we judge success: Hallucination, Quality, and Cost</h2>
+        <div class="eval-stack">
+          <div class="eval-row eval-row--blue" data-step="1">
+            <div class="eval-left">
+              <span class="eval-q">Q1 · Which branch cuts hallucination best?</span>
+              <span class="eval-metrics">HR ↓ · Fix Rate ↑ · New errors / CJK% / Fallback% ↓</span>
+            </div>
+            <div class="eval-right">
+              <span class="eval-detail"><strong>Blind LLM Judge</strong> (&gt;8B, diff family, JSON span + reason).</span>
+              <span class="eval-detail">Isolates each gain on identical flagged IDs: <strong>A → B → C → ★ D</strong>.</span>
+            </div>
+          </div>
+
+          <div class="eval-row eval-row--green" data-step="2">
+            <div class="eval-left">
+              <span class="eval-q">Q2 · Does reducing hallu hurt MT quality?</span>
+              <span class="eval-metrics">chrF++ ↑ &amp; COMET-22 ↑ (no degradation)</span>
+            </div>
+            <div class="eval-right">
+              <span class="eval-detail">Scored on <strong>all 1,000 test pairs</strong> against VLSP human references.</span>
+              <span class="eval-detail">Ensures lower HR doesn’t come from <strong>omitting source meaning</strong> or breaking fluency.</span>
+            </div>
+          </div>
+
+          <div class="eval-row eval-row--amber" data-step="3">
+            <div class="eval-left">
+              <span class="eval-q">Q3 · What is the compute cost per branch?</span>
+              <span class="eval-metrics">Inference calls · Extra tokens · Latency</span>
+            </div>
+            <div class="eval-right">
+              <div class="cost-chips">
+                <span class="cost-chip">A: N calls (0 repair)</span>
+                <span class="cost-chip">B / C: N + K calls</span>
+                <span class="cost-chip cost-chip--ours">★ D: N + K calls + 1 verify line</span>
+              </div>
+              <span class="eval-detail">Timed on identical <strong>Kaggle 2× T4</strong> hardware &amp; batch (<code>N</code> total, <code>K</code> flagged).</span>
+            </div>
+          </div>
         </div>
-        <p class="takeaway">Dev pilot first: if baseline hallucination rate is &lt; 5%, we add a weaker model or noisy subset before locking test.</p>
+        <p class="takeaway">Dev pilot gate: if baseline HR &lt; 5%, we add a weaker model (1.5B / NLLB) or noisy subset before locking test.</p>
       </div>
-      <footer class="slide-foot"><span>Detailed prompts, JSON schema, and hardware plan are documented in the project report.</span><span>18</span></footer>
+      <footer class="slide-foot"><span>Following HAT (2026) &amp; Benkirane’s Llama3-8B exclusion; prompts, JSON schema, and runtime plan in report.</span><span>18</span></footer>
     </section>
 
     <!-- SLIDE 19: CONCLUSION -->
