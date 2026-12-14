@@ -54,7 +54,7 @@
 ### Slide 08. Giải mã tương phản (Sennrich et al., EACL 2024) (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Chỉ sơ đồ cơ chế từ 3 đầu vào đến điểm tương phản, rồi bấm `→` hiện công thức.
 
-**Lời nói** · Chính vì phát hiện sau dịch chưa sửa được câu, ta chuyển sang **trục 2: Can thiệp lúc giải mã (Decoding-time)** với bài báo của Sennrich và cộng sự (EACL 2024). Không cần huấn luyện lại mô hình, tại mỗi bước sinh token, phương pháp này lấy xác suất dưới câu nguồn thật trừ đi xác suất dưới một câu nguồn ngẫu nhiên `X′` (trọng số `0,7`) và dưới nhãn ngôn ngữ sai `l_y′` (trọng số `0,1`). *(Bước 1)* Nhờ công thức này, các token tách khỏi câu nguồn hoặc lạc sang ngôn ngữ khác bị phạt trực tiếp ngay lúc giải mã.
+**Lời nói** · Chính vì phát hiện sau dịch chưa sửa được câu, ta chuyển sang **trục 2: Giảm ảo giác lúc giải mã** của Sennrich và cộng sự (EACL 2024). Ý tưởng cốt lõi là giữ nguyên trọng số mô hình; tại mỗi bước sinh token, ta chạy song song 3 đầu vào qua cùng mô hình để phạt các token vẫn có xác suất cao dưới câu nguồn ngẫu nhiên hoặc ngôn ngữ sai. Chẳng hạn như trên hình, để dịch *“I like apples”* sang tiếng Pháp, ta đối chiếu với câu nguồn ngẫu nhiên (*“The train is late” → French*) và ngôn ngữ đích sai (*“I like apples” → Spanish*). *(Bước 1)* Theo công thức, việc trừ đi hai xác suất tương phản (`λ_src = 0,7`, `λ_lang = 0,1`) giúp mô hình xuất ra đúng *“J’aime les pommes”*.
 
 ### Slide 09. Kết quả theo nhóm tài nguyên (bấm hiệu ứng 1 bước)
 **Trên màn hình** · Chỉ biểu đồ `Table 3` bên trái, rồi bấm `→` hiện 3 dòng tóm tắt bên phải.
