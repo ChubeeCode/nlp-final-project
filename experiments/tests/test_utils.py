@@ -27,7 +27,20 @@ def test_has_han_leakage():
     assert has_han_leakage("Người Triều Tiên gọi ông") is False
 
 
+def test_comet_tuple_shim():
+    # Verify 2-tuple (transformers 5.x) -> 3-tuple (comet 2.2.x) behavior
+    def _wrap(fn):
+        def _compat(*args, **kwargs):
+            out = fn(*args, **kwargs)
+            return (out[0], None, out[1]) if isinstance(out, tuple) and len(out) == 2 else out
+        return _compat
+
+    assert _wrap(lambda: ("h", ["l1"]))() == ("h", None, ["l1"])
+    assert _wrap(lambda: ("h", "p", ["l1"]))() == ("h", "p", ["l1"])
+
+
 if __name__ == "__main__":
     test_parse_branch_d()
     test_has_han_leakage()
+    test_comet_tuple_shim()
     print("All unit tests passed.")
