@@ -34,7 +34,18 @@ def load_comet22():
     from comet import download_model, load_from_checkpoint
 
     ckpt = download_model("Unbabel/wmt22-comet-da")
-    return load_from_checkpoint(ckpt)
+    m = load_from_checkpoint(ckpt)
+    # Compat shim for transformers 5.x where XLMRoberta (add_pooling_layer=False) returns 2 items
+    orig_fwd = m.encoder.model.forward
+
+    def _compat_fwd(*args, **kwargs):
+        out = orig_fwd(*args, **kwargs)
+        if isinstance(out, tuple) and len(out) == 2:
+            return (out[0], None, out[1])
+        return out
+
+    m.encoder.model.forward = _compat_fwd
+    return m
 
 
 def compute_comet22(srcs: list[str], hyps: list[str], refs: list[str], model=None, gpus: int = 1) -> float:
