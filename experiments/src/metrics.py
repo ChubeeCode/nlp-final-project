@@ -1,4 +1,4 @@
-"""Evaluation metrics: Han-character leakage, LaBSE cosine similarity, and chrF++."""
+"""Evaluation metrics: Han leakage, LaBSE cosine, chrF++, and COMET-22."""
 
 import re
 from sacrebleu.metrics import CHRF
@@ -23,3 +23,14 @@ def compute_labse_cosine(srcs: list[str], hyps: list[str], device: str | None = 
 def compute_chrf_pp(hyps: list[str], refs: list[str]) -> float:
     """Compute corpus-level chrF++ (word_order=2)."""
     return CHRF(word_order=2).corpus_score(hyps, [refs]).score
+
+
+def compute_comet22(srcs: list[str], hyps: list[str], refs: list[str], gpus: int = 1) -> float:
+    """Compute corpus-level COMET-22 (Unbabel/wmt22-comet-da) in 0-100 scale."""
+    from comet import download_model, load_from_checkpoint
+
+    ckpt = download_model("Unbabel/wmt22-comet-da")
+    model = load_from_checkpoint(ckpt)
+    data = [{"src": s, "mt": h, "ref": r} for s, h, r in zip(srcs, hyps, refs)]
+    out = model.predict(data, batch_size=32, gpus=gpus, progress_bar=False)
+    return float(out.system_score) * 100.0
