@@ -8,9 +8,8 @@ import random
 import re
 import time
 
-# Prevent transformers from importing Kaggle's preinstalled TensorFlow (broken when comet downgrades protobuf)
+# Prevent transformers from importing Kaggle's preinstalled TensorFlow
 os.environ.setdefault("USE_TF", "0")
-os.environ.setdefault("USE_TORCH", "1")
 
 import numpy as np
 import torch

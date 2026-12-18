@@ -2,7 +2,6 @@
 
 import re
 from sacrebleu.metrics import CHRF
-from sentence_transformers import SentenceTransformer
 
 HAN_RE = re.compile(r"[\u4e00-\u9fff]")
 
@@ -12,11 +11,13 @@ def has_han_leakage(text: str) -> bool:
     return bool(HAN_RE.search(text))
 
 
-def load_labse(device: str | None = None) -> SentenceTransformer:
+def load_labse(device: str | None = None):
+    from sentence_transformers import SentenceTransformer
+
     return SentenceTransformer("sentence-transformers/LaBSE", device=device)
 
 
-def compute_labse_cosine(srcs: list[str], hyps: list[str], model: SentenceTransformer | None = None) -> list[float]:
+def compute_labse_cosine(srcs: list[str], hyps: list[str], model=None) -> list[float]:
     """Compute pairwise LaBSE cosine similarity, reusing a loaded model when passed."""
     m = model or load_labse()
     emb_s = m.encode(srcs, normalize_embeddings=True, show_progress_bar=False)
