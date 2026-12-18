@@ -12,11 +12,15 @@ def has_han_leakage(text: str) -> bool:
     return bool(HAN_RE.search(text))
 
 
-def compute_labse_cosine(srcs: list[str], hyps: list[str], device: str | None = None) -> list[float]:
-    """Compute pairwise LaBSE cosine similarity between source and hypothesis."""
-    model = SentenceTransformer("sentence-transformers/LaBSE", device=device)
-    emb_s = model.encode(srcs, normalize_embeddings=True, show_progress_bar=False)
-    emb_h = model.encode(hyps, normalize_embeddings=True, show_progress_bar=False)
+def load_labse(device: str | None = None) -> SentenceTransformer:
+    return SentenceTransformer("sentence-transformers/LaBSE", device=device)
+
+
+def compute_labse_cosine(srcs: list[str], hyps: list[str], model: SentenceTransformer | None = None) -> list[float]:
+    """Compute pairwise LaBSE cosine similarity, reusing a loaded model when passed."""
+    m = model or load_labse()
+    emb_s = m.encode(srcs, normalize_embeddings=True, show_progress_bar=False)
+    emb_h = m.encode(hyps, normalize_embeddings=True, show_progress_bar=False)
     return (emb_s * emb_h).sum(axis=1).tolist()
 
 
@@ -25,12 +29,16 @@ def compute_chrf_pp(hyps: list[str], refs: list[str]) -> float:
     return CHRF(word_order=2).corpus_score(hyps, [refs]).score
 
 
-def compute_comet22(srcs: list[str], hyps: list[str], refs: list[str], gpus: int = 1) -> float:
-    """Compute corpus-level COMET-22 (Unbabel/wmt22-comet-da) in 0-100 scale."""
+def load_comet22():
     from comet import download_model, load_from_checkpoint
 
     ckpt = download_model("Unbabel/wmt22-comet-da")
-    model = load_from_checkpoint(ckpt)
+    return load_from_checkpoint(ckpt)
+
+
+def compute_comet22(srcs: list[str], hyps: list[str], refs: list[str], model=None, gpus: int = 1) -> float:
+    """Compute corpus-level COMET-22 (0-100 scale), reusing a loaded model when passed."""
+    m = model or load_comet22()
     data = [{"src": s, "mt": h, "ref": r} for s, h, r in zip(srcs, hyps, refs)]
-    out = model.predict(data, batch_size=32, gpus=gpus, progress_bar=False)
+    out = m.predict(data, batch_size=32, gpus=gpus, progress_bar=False)
     return float(out.system_score) * 100.0

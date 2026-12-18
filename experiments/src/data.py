@@ -1,4 +1,4 @@
-"""Dataset loaders for Zh -> Vi hallucination pilot (VLSP 2022 with FLORES fallback)."""
+"""Dataset loaders for Zh -> Vi hallucination experiments (VLSP 2022 with FLORES fallback)."""
 
 import os
 from datasets import load_dataset
@@ -21,6 +21,7 @@ def _load_vlsp_files(split: str, n: int, token: str | None) -> tuple[list[str], 
     with open(p_zh, encoding="utf-8") as fz, open(p_vi, encoding="utf-8") as fv:
         srcs = fz.read().splitlines()[:n]
         refs = fv.read().splitlines()[:n]
+    assert len(srcs) == len(refs) and len(srcs) > 0, f"Misaligned or empty VLSP split '{split}': {len(srcs)} vs {len(refs)}"
     return srcs, refs
 
 
@@ -31,7 +32,7 @@ def load_zh_vi(
     hf_token: str | None = None,
 ) -> tuple[list[str], list[str], str]:
     """Return (srcs, refs, used_dataset). Uses VLSP 2022 Zh->Vi first, with FLORES fallback."""
-    token = hf_token or os.environ.get("HF_TOKEN")
+    token = (hf_token or os.environ.get("HF_TOKEN") or "").strip() or None
     if dataset_name in ("auto", "vlsp"):
         try:
             srcs, refs = _load_vlsp_files(split, n, token)
@@ -42,4 +43,6 @@ def load_zh_vi(
             print(f"[WARN] VLSP 2022 unavailable ({e}); falling back to FLORES-200.")
 
     ds = load_dataset("Muennighoff/flores200", "zho_Hans-vie_Latn", split=f"{split}[:{n}]", token=token)
-    return list(ds["sentence_zho_Hans"]), list(ds["sentence_vie_Latn"]), "flores"
+    srcs, refs = list(ds["sentence_zho_Hans"]), list(ds["sentence_vie_Latn"])
+    assert len(srcs) == len(refs) and len(srcs) > 0
+    return srcs, refs, "flores"
