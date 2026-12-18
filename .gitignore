@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Jupyter / Notebooks
+.ipynb_checkpoints/
+
+# Experiment outputs & local caches
+outputs/
+pilot_results.jsonl
+pilot_summary.json
+.cache/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
