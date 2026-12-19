@@ -1,0 +1,18 @@
+{
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "N": 1000,
+  "K_flagged": 415,
+  "lambda_src": 0.7,
+  "lambda_lang": 0.5,
+  "seed": 42,
+  "result": {
+    "branch": "F_selective_cd",
+    "chrf_pp": 36.58,
+    "han_leak_pct": 39.3,
+    "low_labse_pct": 10.2,
+    "labse_mean": 0.7894,
+    "comet22": 71.66,
+    "llm_calls_equiv": 2245,
+    "cd_sec": 3600.2
+  }
+}

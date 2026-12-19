@@ -1,0 +1,18 @@
+{
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "N": 1000,
+  "K_flagged": 415,
+  "method": "Sennrich et al. (EACL 2024) \u00a75 Language-Contrastive Decoding (Eq. 2, App. E)",
+  "lambda_lang": 0.3,
+  "seed": 42,
+  "result": {
+    "branch": "F_lang_cd_0.3",
+    "chrf_pp": 44.94,
+    "han_leak_pct": 30.1,
+    "low_labse_pct": 4.5,
+    "labse_mean": 0.8169,
+    "comet22": 84.78,
+    "llm_calls_equiv": 1830,
+    "cd_sec": 400.1
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "dataset": "vlsp",
+  "split": "test",
+  "N": 1000,
+  "K_flagged": 415,
+  "labse_th": 0.7,
+  "seed": 42,
+  "batch_size": 16,
+  "results": [
+    {
+      "branch": "A_baseline",
+      "chrf_pp": 43.63,
+      "han_leak_pct": 35.9,
+      "low_labse_pct": 7.6,
+      "labse_mean": 0.8139,
+      "comet22": 83.95,
+      "llm_calls": 1000,
+      "sec": 309.9
+    },
+    {
+      "branch": "B_blind_retrans",
+      "chrf_pp": 44.71,
+      "han_leak_pct": 29.0,
+      "low_labse_pct": 4.7,
+      "labse_mean": 0.8155,
+      "comet22": 84.58,
+      "llm_calls": 1415,
+      "sec": 445.7
+    },
+    {
+      "branch": "C_direct_edit",
+      "chrf_pp": 44.27,
+      "han_leak_pct": 27.8,
+      "low_labse_pct": 8.6,
+      "labse_mean": 0.8051,
+      "comet22": 84.59,
+      "llm_calls": 1415,
+      "sec": 451.8
+    },
+    {
+      "branch": "D_source_guided",
+      "chrf_pp": 44.8,
+      "han_leak_pct": 24.4,
+      "low_labse_pct": 7.1,
+      "labse_mean": 0.8098,
+      "comet22": 85.01,
+      "llm_calls": 1415,
+      "sec": 596.9
+    }
+  ]
+}
