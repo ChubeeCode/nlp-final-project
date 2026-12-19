@@ -1,0 +1,153 @@
+\documentclass[11pt]{article}
+% Use the official ACL style when compiling on Overleaf:
+% \usepackage[review]{acl}
+\usepackage[margin=1in]{geometry}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xurl}
+\usepackage{hyperref}
+
+\title{Selective Hybrid Detection and Source-Guided Revision for Hallucination Mitigation in Chinese-to-Vietnamese LLM Translation}
+
+\author{
+  Nguy\~{e}n Ch\'{a}nh Ch\u{u}\o{o}ng \quad Ph\d{a}m H\~{u}u Nam \quad Hu\`{y}nh Ch\'{i} T\^{o}n \quad B\`{u}i Nguy\~{e}n \DJ\'{u}c Tr\d{o}ng \\
+  Faculty of Information Technology, University of Science, VNU-HCM \\
+  CS418 Natural Language Processing
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Small open-weight Large Language Models (LLMs) deployed for Chinese-to-Vietnamese (\textsc{Zh$\rightarrow$Vi}) machine translation frequently suffer from untranslated Han-character leakage and semantic hallucinations. Running mitigation on every sentence wastes compute and can degrade clean translations, while training-time preference optimization requires heavy GPU clusters. We propose a lightweight inference-time pipeline combining a \textbf{selective hybrid gate} (CJK Unicode regex $+$ \textsc{LaBSE} cosine threshold) with \textbf{one-call source-guided revision} on flagged drafts only. On the \textsc{VLSP 2022} \textsc{Zh$\rightarrow$Vi} test set ($N{=}1{,}000$) using \texttt{Qwen2.5-3B-Instruct}, our method flags $41.5\%$ of drafts, improves \textsc{COMET-22} from $83.95$ to $\mathbf{85.01}$ ($+1.06$), raises \textsc{chrF++} from $43.63$ to $44.80$ ($+1.17$), and cuts Han leakage from $35.9\%$ to $\mathbf{24.4\%}$ ($-32\%$ relative), outperforming blind retranslation, direct editing without source, and selective Language-Contrastive Decoding (\textsc{Sennrich et al., 2024, \S5}) in both \textsc{COMET-22} and leakage reduction without requiring logit access.
+\end{abstract}
+
+\section{Introduction}
+Large Language Models (LLMs) achieve strong multilingual translation quality, yet smaller models ($3$B parameters) that fit on student GPUs exhibit severe faithfulness failures on non-Latin source pairs such as Chinese-to-Vietnamese (\textsc{Zh$\rightarrow$Vi}). In our initial $100$-sentence pilot on \textsc{VLSP 2022} dev, \texttt{Qwen2.5-3B-Instruct} leaked untranslated Han characters in $29.0\%$ of outputs and drifted semantically ($\textsc{LaBSE} < 0.70$) in $8.0\%$.
+
+Existing mitigation strategies face sharp trade-offs. Post-MT detectors \citep{benkirane2024detection} flag faulty outputs without fixing them. Contrastive decoding \citep{sennrich2024contrastive} penalizes off-target tokens at decoding time without retraining, but adds parallel forward passes and requires direct token-logit access. Training-time optimization such as Scaled CPO \citep{tang2025mitigating} cuts hallucinations by $96\%$ with zero test-time latency, but required ${\sim}1{,}150$ V100 hours of mining and $8\times$ H100 GPUs.
+
+We investigate whether a \textbf{selective, training-free, source-guided revision} pipeline can improve \textsc{Zh$\rightarrow$Vi} faithfulness on Kaggle $2\times$ T4 GPUs while leaving clean drafts untouched.
+
+\section{Problem Definition}
+\textbf{Task and scope.} Given a Simplified Chinese sentence $x$ (\texttt{zh}) and a target language constraint (\texttt{vi}), produce a faithful, natural Vietnamese translation $\hat{y}$ with no untranslated Han characters and no unsupported semantic additions or entity substitutions. We focus on sentence-level \textsc{Zh$\rightarrow$Vi} translation using \texttt{Qwen2.5-3B-Instruct}; document-level discourse and stylistic preferences are out of scope.
+
+\textbf{Input / Output.}
+\begin{itemize}
+  \item \emph{Input:} Source sentence $x$ in Simplified Chinese; draft translation $y_0$ produced by the baseline model.
+  \item \emph{Output:} Binary gate flag $g(x, y_0) \in \{0, 1\}$ and final Vietnamese translation $\hat{y}$. If $g = 0$, $\hat{y} = y_0$ with zero extra LLM calls.
+\end{itemize}
+
+\textbf{Illustrative example (\textsc{VLSP 2022} test \#9).}
+\begin{itemize}
+  \item \emph{SRC:} \texttt{这3个重点任务是正确的，问题在于如何有效落实。}
+  \item \emph{Draft A:} ``Nh\~{u}ng nhi\d{\^{e}}m v\d{u} tr\d{o}ng t\^{a}m n\`{a}y l\`{a} \dj\'{u}ng, v\^{a}n \dj\`{e}\texttt{在于如何有效落实。}'' (Han leakage)
+  \item \emph{Target $\hat{y}$:} ``Nh\~{u}ng nhi\d{\^{e}}m v\d{u} tr\d{o}ng t\^{a}m n\`{a}y l\`{a} \dj\'{u}ng, v\^{a}n \dj\`{e} n\`{a}m \o{o} vi\d{\^{e}}c l\`{a}m th\^{e} n\`{a}o \dj\^{e} th\d{u}c hi\d{\^{e}}n m\d{o}t c\'{a}ch hi\d{\^{e}}u qu\d{a}.''
+\end{itemize}
+Following \citet{dale2023halomi}, grammatically required Vietnamese classifiers or implied pronouns (since Chinese is pro-drop) are treated as valid paraphrases rather than hallucinations.
+
+\section{Related Work}
+\textbf{Detection.} \citet{dale2023halomi} introduce \textsc{HalOmi}, a human-annotated benchmark across $18$ directions ($2{,}865$ natural pairs) with severity levels (Word-level, Partial, Full). \citet{benkirane2024detection} adapt \textsc{HalOmi} into a binary MCC-scored protocol comparing zero-shot LLMs and multilingual embeddings against \textsc{BLASER 2.0-QE}, finding that embeddings tuned on a single \textsc{DE$\leftrightarrow$EN} threshold generalize well on high-resource pairs but degrade on non-English low-resource directions.
+
+\textbf{Decoding-time mitigation.} \citet{sennrich2024contrastive} propose Source- and Language-Contrastive Decoding (Eq.~1--2), subtracting token probabilities conditioned on a random source $X'$ ($\lambda_{\text{src}}{=}0.7$) or wrong target language $l_{y'}$ ($\lambda_{\text{lang}}{=}0.1$) on encoder--decoder models (\textsc{M2M-100}, \textsc{SMaLL-100}). For LLMs (\S5, \textsc{Llama-2 Chat}), they use \emph{Language-Contrastive Decoding only} with $\lambda_{\text{lang}} \le 0.7$.
+
+\textbf{Training-time mitigation.} \citet{tang2025mitigating} mine rare hallucinations from $2$M--$10$M \textsc{NewsCrawl} sentences using \textsc{BLASER 2.0-QE}, repair them via epsilon sampling ($\varepsilon{=}0.02$, $n{=}40$) with \textsc{LaBSE} re-ranking ($99.6\%$ mitigation rate), and optimize \textsc{ALMA-7B-R} with Scaled CPO, reducing hallucination rate by $96\%$ ($0.127\% \rightarrow 0.005\%$) at high offline GPU cost.
+
+\section{Method}
+Our pipeline consists of two stages (Figure/Table description in repo):
+\begin{enumerate}
+  \item \textbf{Draft Generation (Branch A).} Generate a 1-pass greedy draft $y_a$ using \texttt{Qwen2.5-3B-Instruct} (\texttt{do\_sample=False}).
+  \item \textbf{Selective Hybrid Gate.} Flag draft $y_a$ if it contains any CJK Unified Ideograph (\verb|[\u4e00-\u9fff]|) \emph{or} its \textsc{LaBSE} cosine similarity with $x$ falls below threshold $\tau{=}0.70$. Clean drafts ($g{=}0$) bypass repair and keep $y_a$.
+\end{enumerate}
+
+On the identical set of $K$ flagged sentences, we compare four repair strategies against baseline A:
+\begin{itemize}
+  \item \textbf{B (Blind Retranslation):} Re-translate $x$ from scratch with an explicit anti-leakage instruction, without seeing $y_a$.
+  \item \textbf{C (Direct Edit, no source):} Rewrite $y_a$ into natural Vietnamese without access to source $x$.
+  \item \textbf{D (Source-Guided Revision, Proposed):} Provide both $(x, y_a)$ and instruct the model to emit one diagnostic line (identifying Han leakage, wrong/added meaning, or omission) followed by \texttt{FINAL:} and the revised translation. A case-insensitive parser extracts the final translation, falling back to $y_a$ if empty.
+  \item \textbf{F (Selective Language-CD, \citealt{sennrich2024contrastive} \S5):} Batched 2-branch greedy Language-Contrastive Decoding (Eq.~2, App.~E prompt varying \texttt{Vietnamese} vs.\ \texttt{Chinese}) with $\lambda_{\text{lang}}{=}0.3$ on flagged sentences only.
+\end{itemize}
+We intentionally do \emph{not} apply hard CJK logit banning inside Branch D because its diagnostic line quotes untranslated Chinese spans before rewriting.
+
+\section{Experimental Setup}
+\textbf{Dataset.} We use the Chinese-to-Vietnamese splits of \textsc{VLSP 2022} (\texttt{ViBidirectionMT-Eval}): \texttt{dev} ($n{=}100$ subset from $1{,}000$ pairs) for our Week-1 pilot and \texttt{test} ($N{=}1{,}000$ pairs) for final evaluation. Raw files are downloaded directly via \texttt{hf\_hub\_download} from \texttt{VLSP2022/Dev/dev2022.\{zh,vi\}.txt} and \texttt{VLSP2022/Test/public test/test.vi-zh.2022.\{zh,vi\}}.
+
+\textbf{Implementation.} All runs use \texttt{Qwen/Qwen2.5-3B-Instruct} in FP16 with fixed \texttt{seed=42} and greedy decoding on Kaggle $2\times$ NVIDIA T4 (16\,GB). We save raw generations immediately before scoring to avoid data loss, and apply a compatibility shim in \texttt{unbabel-comet 2.2.7} for \texttt{transformers 5.x} tuple outputs. Unit tests (\texttt{experiments/tests/test\_utils.py}) verify parsing, Han detection, the COMET shim, and contrastive token selection.
+
+\textbf{Metrics.} We evaluate all branches using: (i) \textbf{chrF++} (\texttt{word\_order=2}; \citealt{popovic2017chrf}), (ii) \textbf{COMET-22} (\texttt{wmt22-comet-da}; \citealt{rei2022comet}), (iii) \textbf{Han leakage rate (\%)} via CJK regex, (iv) \textbf{LaBSE cosine similarity} (\citealt{feng2022labse}), and (v) \textbf{compute cost} (equivalent LLM calls and wall-clock seconds). We also export $100$ anonymized flagged samples (\texttt{judge\_blind\_test.jsonl}) with a separated answer key (\texttt{judge\_key\_test.json}) for blind LLM-as-a-Judge and human cross-checking.
+
+\section{Results and Analysis}
+\subsection{Week-1 Pilot: Why a Hybrid Gate Is Essential}
+On \textsc{VLSP 2022} dev ($n{=}100$), \texttt{Qwen2.5-3B-Instruct} achieved $\textsc{chrF++}{=}42.97$, with $29.0\%$ Han leakage, $8.0\%$ $\textsc{LaBSE}{<}0.70$, and $34.0\%$ total flagged (well above our $5\%$ feasibility gate). Crucially, \textsc{LaBSE} alone \emph{misses} severe script leakage because multilingual embeddings map Han characters close to Vietnamese equivalents—for example, dev \#14 (``mu\^{o}n \texttt{杀了她}'') scored $\textsc{LaBSE}{=}0.9422$, and dev \#1 scored $0.9096$. Conversely, dev \#4 (``l\`{a} thiep si\^{e}u d\~{e}'', no Han chars) was caught by $\textsc{LaBSE}{=}0.6905$. Thus, combining regex and \textsc{LaBSE} is strictly complementary.
+
+\subsection{Quantitative Comparison on \textsc{VLSP 2022} Test}
+Table~\ref{tab:main} reports results on all $N{=}1{,}000$ test sentences ($K{=}415$ flagged, $41.5\%$; $585$ clean drafts kept untouched).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Branch} & \textbf{chrF++} & \textbf{COMET-22} & \textbf{Han\%} & \textbf{LaBSE$<$.7} & \textbf{Calls} & \textbf{Time (s)} \\
+\midrule
+A · Baseline (1-pass) & 43.63 & 83.95 & 35.9 & 7.6 & 1,000 & 309.9 \\
+B · Blind Retrans. & 44.71 & 84.58 & 29.0 & 4.7 & 1,415 & 445.7 \\
+C · Direct Edit (no src) & 44.27 & 84.59 & 27.8 & 8.6 & 1,415 & 451.8 \\
+\textbf{D · Source-Guided} & 44.80 & \textbf{85.01} & \textbf{24.4} & 7.1 & 1,415 & 596.9 \\
+F · Lang-CD ($\lambda_{\text{lang}}{=}0.3$) & \textbf{44.94} & 84.78 & 30.1 & \textbf{4.5} & 1,830 & 710.0 \\
+\midrule
+\multicolumn{7}{l}{\emph{Negative ablation (encoder--decoder weights on LLM):}} \\
+CD ($\lambda_{\text{src}}{=}0.7,\lambda_{\text{lang}}{=}0.5$) & 36.58 & 71.66 & 39.3 & 10.2 & 2,245 & 3,600.2$^\dagger$ \\
+\bottomrule
+\end{tabular}
+\caption{Main test results on \textsc{VLSP 2022} ($N{=}1{,}000, K{=}415$). $^\dagger$CD generation time only.}
+\label{tab:main}
+\end{table}
+
+\textbf{Key findings.}
+\begin{itemize}
+  \item \textbf{Branch D (Proposed)} wins the two most critical metrics for faithfulness and script compliance: highest \textbf{\textsc{COMET-22} ($85.01$, $+1.06$)} and lowest \textbf{Han leakage ($24.4\%$, $-11.5$ pts vs.\ A; $-5.7$ pts vs.\ F)}, with only $1{,}415$ standard LLM calls and no logit access.
+  \item \textbf{Branch F (\citealt{sennrich2024contrastive} \S5)} achieves the highest \textsc{chrF++} ($44.94$) and lowest $\textsc{LaBSE}{<}0.70$ ($4.5\%$, mean $0.8169$), confirming that language-contrastive decoding improves fluency and alignment, but leaves more Han leakage ($30.1\%$) at higher cost ($1{,}830$ equiv.\ calls).
+  \item \textbf{Branch C (no source)} reduces Han leakage to $27.8\%$ but worsens semantic drift ($\textsc{LaBSE}{<}0.70$ rises from $7.6\%$ to $8.6\%$, mean drops to $0.8051$), showing that source access during editing prevents hallucinated rewrites.
+  \item \textbf{Negative ablation.} Combining $\lambda_{\text{src}}{=}0.7$ with $\lambda_{\text{lang}}{=}0.5$ (total penalty $1.2{>}1.0$) collapses \textsc{COMET-22} to $71.66$, corrupting Vietnamese BPE subwords (e.g., ``Qu\^{o}c meeting \dj\u{u}a \'{y}\texttt{见}... sapi... \texttt{Ｚ}\`{o}''). This empirically validates \citet{sennrich2024contrastive}'s decision to drop source-contrastive decoding on LLMs.
+\end{itemize}
+
+\subsection{Qualitative Error Analysis}
+Inspecting flagged test samples reveals three clear patterns:
+\begin{itemize}
+  \item \textbf{Successful source-guided repair (\#5, \#9).} On \#5, Branch B mistranslates \texttt{尽早恢复经济} as ``R\`{a} so\'{a}t l\d{a}i kinh t\^{e}'' while D recovers ``\DJ\^{e} s\o{o}m ph\d{u}c h\^{o}i kinh t\^{e}.'' On \#9, A, C, and F all retain ``\texttt{在于如何有效落实。}'', whereas D produces the complete, fluent Vietnamese sentence.
+  \item \textbf{Entity hallucination (\#8).} Both B and F fabricate the province name \texttt{前江省} (Ti\`{e}n Giang) as ``Qu\d{a}ng Tr\d{i}.''
+  \item \textbf{Diagnostic language drift (\#8, Branch D).} When draft A leaks an unusually long Chinese clause, the 3B model occasionally switches its diagnostic line into Chinese (\texttt{诊断：...}) and leaves the draft uncorrected—accounting for much of the residual $24.4\%$ leakage.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+We demonstrated that \texttt{Qwen2.5-3B-Instruct} exhibits substantial Han-character leakage ($35.9\%$) on \textsc{VLSP 2022} \textsc{Zh$\rightarrow$Vi}, and that \textbf{selective hybrid gating $+$ source-guided revision (Branch D)} achieves the best \textsc{COMET-22} ($85.01$) and lowest leakage ($24.4\%$) without retraining or logit access.
+
+\textbf{Limitations.} (1) Automated metrics do not yet include human-verified span-level hallucination rate (HR); (2) residual Han leakage remains at $24.4\%$ with a 3B model; (3) evaluation covers a single model family and dataset.
+
+\textbf{Future work.} Next steps directly motivated by our errors are: (1) completing blind LLM-as-a-Judge evaluation on \texttt{judge\_blind\_test.jsonl} with bilingual human cross-check; (2) enforcing Vietnamese-only diagnostics in Branch D (or combining D with light Language-CD); and (3) mining \textsc{VLSP 2022} \texttt{train} ($300{,}348$ pairs) for LoRA-SFT/CPO preference tuning.
+
+\section{Summarization of the Proposed Method}
+\begin{itemize}
+  \item \textbf{Selective Hybrid Gate:} Combine CJK regex (\verb|[\u4e00-\u9fff]|) with \textsc{LaBSE} cosine similarity ($<0.70$) to catch both script leakage (missed by \textsc{LaBSE}) and semantic drift (missed by regex), sparing $58.5\%$ clean drafts from extra compute.
+  \item \textbf{Source-Guided Revision (1-call):} Feed both source $x$ and draft $y_a$ into a single diagnosis-then-rewrite call (\texttt{FINAL:}), avoiding the drift of source-blind editing (Branch C) and the logit-access/2-branch overhead of Language-CD (Branch F).
+\end{itemize}
+
+\section{Data, Source Code, and Notebook}
+\begin{itemize}
+  \item \textbf{GitHub Repository:} \url{https://github.com/ChubeeCode/nlp-final-project} (see \texttt{experiments/src/}, \texttt{experiments/notebooks/}, \texttt{experiments/tests/}, and \texttt{experiments/results/}).
+  \item \textbf{Dataset:} \textsc{VLSP 2022} \texttt{ViBidirectionMT-Eval} (\url{https://huggingface.co/datasets/VLSP2023-MT/ViBidirectionMT-Eval}).
+  \item \textbf{Google Drive package:} \texttt{[INSERT GOOGLE DRIVE LINK BEFORE SUBMISSION]}
+\end{itemize}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
