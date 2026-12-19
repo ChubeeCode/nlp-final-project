@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import torch
 from metrics import has_han_leakage
-from run_contrastive import contrastive_next_token
+from run_contrastive import contrastive_next_tokens
 from run_experiments import parse_branch_d
 
 
@@ -41,17 +41,16 @@ def test_comet_tuple_shim():
     assert _wrap(lambda: ("h", "p", ["l1"]))() == ("h", "p", ["l1"])
 
 
-def test_contrastive_next_token():
-    # Token 0 has slightly higher true prob, but is also very high under wrong lang -> token 1 should win
-    lt = torch.tensor([2.0, 1.9, -5.0])
-    ls = torch.tensor([0.0, 0.0, 0.0])
-    ll = torch.tensor([5.0, -5.0, -5.0])
-    assert contrastive_next_token(lt, ls, ll, lambda_src=0.7, lambda_lang=0.5) == 1
+def test_contrastive_next_tokens():
+    # Token 0 has slightly higher true prob, but is very high under wrong lang -> token 1 should win
+    lt = torch.tensor([[2.0, 1.9, -5.0]])
+    ll = torch.tensor([[5.0, -5.0, -5.0]])
+    assert int(contrastive_next_tokens(lt, ll, lambda_lang=0.3)[0].item()) == 1
 
 
 if __name__ == "__main__":
     test_parse_branch_d()
     test_has_han_leakage()
     test_comet_tuple_shim()
-    test_contrastive_next_token()
+    test_contrastive_next_tokens()
     print("All unit tests passed.")

@@ -1,4 +1,4 @@
-"""Selective Contrastive Decoding (Sennrich et al., EACL 2024) on flagged Zh -> Vi sentences."""
+"""Exact Sennrich et al. (EACL 2024, §5 & App. E) Language-Contrastive Decoding for LLMs on flagged Zh -> Vi sentences."""
 
 import argparse
 import gc
@@ -23,8 +23,12 @@ from metrics import (
     load_labse,
 )
 
-SYS_TRUE = "Translate Chinese to natural Vietnamese. Output only the translation."
-SYS_LANG_WRONG = "Rewrite the following sentence in Chinese. Output only Chinese."
+# Exact Appendix E prompt template from Sennrich et al. (EACL 2024), varying ONLY the target language
+SYS_TMPL = (
+    "You are a machine translation system that translates sentences from Chinese to {tgt_lang}. "
+    "You just respond with the translation, without any additional comments."
+)
+USR_TMPL = "{src}\nTranslate to {tgt_lang}"
 
 
 def set_seed(seed: int) -> None:
@@ -35,66 +39,98 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def contrastive_next_token(
+def contrastive_next_tokens(
     logits_true: torch.Tensor,
-    logits_src: torch.Tensor,
     logits_lang: torch.Tensor,
-    lambda_src: float = 0.7,
-    lambda_lang: float = 0.5,
-) -> int:
-    """Sennrich et al. (2024) Eq. 1-2 greedy token selection: argmax(p_true - l_src*p_src - l_lang*p_lang)."""
-    p_true = F.softmax(logits_true.float(), dim=-1)
-    p_src = F.softmax(logits_src.float(), dim=-1)
-    p_lang = F.softmax(logits_lang.float(), dim=-1)
-    score = p_true - lambda_src * p_src - lambda_lang * p_lang
-    return int(torch.argmax(score, dim=-1).item())
+    lambda_lang: float = 0.3,
+    logits_src: torch.Tensor | None = None,
+    lambda_src: float = 0.0,
+) -> torch.Tensor:
+    """Sennrich et al. (2024) Eq. 2 (and optional Eq. 1): argmax(p_true - l_lang*p_lang - l_src*p_src)."""
+    score = F.softmax(logits_true.float(), dim=-1) - lambda_lang * F.softmax(logits_lang.float(), dim=-1)
+    if logits_src is not None and lambda_src > 0.0:
+        score = score - lambda_src * F.softmax(logits_src.float(), dim=-1)
+    return torch.argmax(score, dim=-1)
 
 
-def build_prompt(tok, system_msg: str, user_msg: str) -> torch.Tensor:
-    msgs = [{"role": "system", "content": system_msg}, {"role": "user", "content": user_msg}]
-    text = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
-    return tok(text, return_tensors="pt")["input_ids"]
+def build_chat_prompts(tok, srcs: list[str], tgt_lang: str) -> list[str]:
+    sys_msg = SYS_TMPL.format(tgt_lang=tgt_lang)
+    return [
+        tok.apply_chat_template(
+            [
+                {"role": "system", "content": sys_msg},
+                {"role": "user", "content": USR_TMPL.format(src=s, tgt_lang=tgt_lang)},
+            ],
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+        for s in srcs
+    ]
 
 
 @torch.no_grad()
-def contrastive_decode_one(
+def language_contrastive_decode_batch(
     model,
     tok,
-    src: str,
-    rand_src: str,
-    lambda_src: float = 0.7,
-    lambda_lang: float = 0.5,
+    srcs: list[str],
+    lambda_lang: float = 0.3,
+    batch_size: int = 8,
     max_new_tokens: int = 200,
-) -> str:
-    """Run 3-branch Source- & Language-Contrastive Decoding with KV-cache for one sentence."""
+) -> list[str]:
+    """Batched 2-branch Language-Contrastive Decoding (Sennrich et al., 2024 §5, Eq. 2) with KV-cache."""
     dev = model.device
-    ids_t = build_prompt(tok, SYS_TRUE, src).to(dev)
-    ids_s = build_prompt(tok, SYS_TRUE, rand_src).to(dev)
-    ids_l = build_prompt(tok, SYS_LANG_WRONG, src).to(dev)
-
-    out_t = model(input_ids=ids_t, use_cache=True)
-    out_s = model(input_ids=ids_s, use_cache=True)
-    out_l = model(input_ids=ids_l, use_cache=True)
-
-    past_t, past_s, past_l = out_t.past_key_values, out_s.past_key_values, out_l.past_key_values
-    generated = []
     eos_id = tok.eos_token_id
+    results = []
+    total = len(srcs)
 
-    for _ in range(max_new_tokens):
-        nxt = contrastive_next_token(
-            out_t.logits[0, -1], out_s.logits[0, -1], out_l.logits[0, -1],
-            lambda_src=lambda_src, lambda_lang=lambda_lang,
-        )
-        if nxt == eos_id:
-            break
-        generated.append(nxt)
-        tok_in = torch.tensor([[nxt]], device=dev)
-        out_t = model(input_ids=tok_in, past_key_values=past_t, use_cache=True)
-        out_s = model(input_ids=tok_in, past_key_values=past_s, use_cache=True)
-        out_l = model(input_ids=tok_in, past_key_values=past_l, use_cache=True)
-        past_t, past_s, past_l = out_t.past_key_values, out_s.past_key_values, out_l.past_key_values
+    for start in range(0, total, batch_size):
+        chunk = srcs[start : start + batch_size]
+        bsz = len(chunk)
+        # True prompts (Chinese -> Vietnamese) and Contrastive prompts (Chinese -> Chinese)
+        prompts_t = build_chat_prompts(tok, chunk, "Vietnamese")
+        prompts_l = build_chat_prompts(tok, chunk, "Chinese")
 
-    return tok.decode(generated, skip_special_tokens=True).strip()
+        enc_t = tok(prompts_t, return_tensors="pt", padding=True).to(dev)
+        enc_l = tok(prompts_l, return_tensors="pt", padding=True).to(dev)
+
+        out_t = model(input_ids=enc_t["input_ids"], attention_mask=enc_t["attention_mask"], use_cache=True)
+        out_l = model(input_ids=enc_l["input_ids"], attention_mask=enc_l["attention_mask"], use_cache=True)
+
+        past_t, past_l = out_t.past_key_values, out_l.past_key_values
+        mask_t, mask_l = enc_t["attention_mask"], enc_l["attention_mask"]
+
+        finished = torch.zeros(bsz, dtype=torch.bool, device=dev)
+        gen_tokens = [[] for _ in range(bsz)]
+
+        for _ in range(max_new_tokens):
+            nxt = contrastive_next_tokens(out_t.logits[:, -1, :], out_l.logits[:, -1, :], lambda_lang=lambda_lang)
+            nxt = torch.where(finished, torch.full_like(nxt, eos_id), nxt)
+            for b in range(bsz):
+                if not finished[b]:
+                    tok_id = int(nxt[b].item())
+                    if tok_id == eos_id:
+                        finished[b] = True
+                    else:
+                        gen_tokens[b].append(tok_id)
+            if bool(finished.all()):
+                break
+
+            tok_in = nxt.unsqueeze(1)
+            ones = torch.ones((bsz, 1), dtype=mask_t.dtype, device=dev)
+            mask_t = torch.cat([mask_t, ones], dim=1)
+            mask_l = torch.cat([mask_l, ones], dim=1)
+            out_t = model(input_ids=tok_in, attention_mask=mask_t, past_key_values=past_t, use_cache=True)
+            out_l = model(input_ids=tok_in, attention_mask=mask_l, past_key_values=past_l, use_cache=True)
+            past_t, past_l = out_t.past_key_values, out_l.past_key_values
+
+        for b in range(bsz):
+            results.append(tok.decode(gen_tokens[b], skip_special_tokens=True).strip())
+
+        done = min(start + batch_size, total)
+        if done == total or done % 40 < batch_size:
+            print(f"[F_LangCD] {done}/{total}")
+
+    return results
 
 
 def score_hyps(name: str, srcs, refs, hyps, labse_th: float, labse_model, comet_model, gpus: int) -> dict:
@@ -119,8 +155,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from-results", required=True, help="Existing results_test.jsonl from run_experiments.py")
     ap.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
-    ap.add_argument("--lambda-src", type=float, default=0.7)
-    ap.add_argument("--lambda-lang", type=float, default=0.5)
+    ap.add_argument("--lambda-lang", type=float, default=0.3, help="Sennrich §5 App. D optimal range: 0.3-0.5")
+    ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--labse-th", type=float, default=0.70)
     ap.add_argument("--max-flagged", type=int, default=None, help="Cap flagged count for smoke test")
     ap.add_argument("--seed", type=int, default=42)
@@ -132,7 +168,6 @@ def main():
     os.makedirs(args.out_dir, exist_ok=True)
     recs = [json.loads(ln) for ln in open(args.from_results, encoding="utf-8") if ln.strip()]
     if args.max_flagged is not None:
-        # Keep a small subset containing up to max_flagged flagged items for fast smoke test
         flagged_sub = [r for r in recs if r.get("flagged")][: args.max_flagged]
         clean_sub = [r for r in recs if not r.get("flagged")][: args.max_flagged]
         recs = flagged_sub + clean_sub
@@ -145,25 +180,24 @@ def main():
     K = len(flagged_ids)
 
     n_gpus = torch.cuda.device_count()
-    print(f"Selective Contrastive Decoding: N={N}, K={K} flagged, l_src={args.lambda_src}, l_lang={args.lambda_lang}")
+    print(f"Sennrich §5 Selective Language-CD: N={N}, K={K} flagged, lambda_lang={args.lambda_lang}, batch={args.batch_size}")
 
     tok = AutoTokenizer.from_pretrained(args.model)
+    tok.padding_side = "left"
+    if tok.pad_token is None:
+        tok.pad_token = tok.eos_token
+
     device_map = {"": 0} if n_gpus >= 1 else None
     model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.float16, device_map=device_map)
     model.eval()
 
     t0 = time.time()
-    for step, idx in enumerate(flagged_ids, 1):
-        # Pick a deterministic unrelated Chinese source sentence X'
-        rand_idx = (idx + 17) % N
-        if rand_idx == idx:
-            rand_idx = (idx + 1) % N
-        hyps_cd[idx] = contrastive_decode_one(
-            model, tok, srcs[idx], srcs[rand_idx],
-            lambda_src=args.lambda_src, lambda_lang=args.lambda_lang,
-        )
-        if step % 25 == 0 or step == K:
-            print(f"[F_CD] {step}/{K} ({time.time() - t0:.1f}s)")
+    flagged_srcs = [srcs[i] for i in flagged_ids]
+    repaired = language_contrastive_decode_batch(
+        model, tok, flagged_srcs, lambda_lang=args.lambda_lang, batch_size=args.batch_size
+    )
+    for idx, hyp in zip(flagged_ids, repaired):
+        hyps_cd[idx] = hyp
     cd_sec = time.time() - t0
 
     # Save immediately before scoring
@@ -171,9 +205,9 @@ def main():
     with open(out_jsonl, "w", encoding="utf-8") as f:
         for i, r in enumerate(recs):
             row = dict(r)
-            row["y_cd"] = hyps_cd[i]
+            row["y_lang_cd"] = hyps_cd[i]
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    print(f"Saved {out_jsonl}")
+    print(f"Saved {out_jsonl} ({cd_sec:.1f}s)")
 
     del model
     gc.collect()
@@ -188,16 +222,16 @@ def main():
         except Exception as e:
             print(f"[WARN] COMET-22 unavailable ({e})")
 
-    res = score_hyps("F_selective_cd", srcs, refs, hyps_cd, args.labse_th, labse_model, comet_model, n_gpus)
-    res["llm_calls_equiv"] = N + 3 * K  # 3 parallel branches on K flagged sentences
+    res = score_hyps(f"F_lang_cd_{args.lambda_lang}", srcs, refs, hyps_cd, args.labse_th, labse_model, comet_model, n_gpus)
+    res["llm_calls_equiv"] = N + 2 * K  # 2 parallel branches on K flagged sentences
     res["cd_sec"] = round(cd_sec, 1)
     print(res)
 
     with open(os.path.join(args.out_dir, "summary_cd.json"), "w", encoding="utf-8") as f:
         json.dump({
             "model": args.model, "N": N, "K_flagged": K,
-            "lambda_src": args.lambda_src, "lambda_lang": args.lambda_lang,
-            "seed": args.seed, "result": res,
+            "method": "Sennrich et al. (EACL 2024) §5 Language-Contrastive Decoding (Eq. 2, App. E)",
+            "lambda_lang": args.lambda_lang, "seed": args.seed, "result": res,
         }, f, indent=2)
 
 
